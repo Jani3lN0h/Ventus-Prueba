@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="../../tests/ReservaSalas.Tests/ReservaSalas.Tests.csproj" />
+  <Project Path="ReservaSalas.Api/ReservaSalas.Api.csproj" />
+</Solution>
