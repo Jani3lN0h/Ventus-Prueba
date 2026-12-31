@@ -79,7 +79,7 @@ Límite conocido: la garantía depende de que toda escritura pase por el servici
 
 ### Hora
 
-El servicio recibe `TimeProvider`, que las pruebas sustituyen por un reloj fijo. Un único componente convierte la hora UTC a la zona configurada. El frontend no decide plazos: usa los estados de las franjas y `puedeCancelar`.
+El servicio recibe `TimeProvider`, que las pruebas sustituyen por un reloj fijo. Un único componente convierte la hora UTC a la zona configurada. El frontend no decide plazos: usa los estados de las franjas, también para rechazar una hora de inicio pasada, y `puedeCancelar`.
 
 ### Errores
 
@@ -93,6 +93,7 @@ Las reglas lanzan una excepción de negocio con código y estado HTTP, y un mane
 - Al elegir una franja libre se rellena la hora de inicio del formulario.
 - Al cambiar de usuario se recargan sus reservas.
 - Si una consulta nueva sustituye a otra, la respuesta antigua se descarta.
+- Mientras se envía una reserva no se puede cambiar de sala ni de fecha. Si cambia el usuario, el resultado no se muestra al nuevo.
 
 ### Riesgos
 
@@ -111,14 +112,14 @@ Las reglas lanzan una excepción de negocio con código y estado HTTP, y un mane
 
 | Nivel | Qué cubre |
 |---|---|
-| Unitarias backend | Múltiplos de 30, duración, horario, solape y plazo de 2 horas, con sus límites |
+| Unitarias backend | Múltiplos de 30, duración, horario, estado de las franjas y plazo de 2 horas, con sus límites |
 | Integración backend | Todos los criterios de R01 a R07, formato de errores, migración desde cero y concurrencia |
 | Unitarias frontend | Validación del formulario, traducción de errores, interceptor y cancelación |
 | Manual | Recorrido completo en el navegador contra la API real |
 
 ### Orden de implementación
 
-Cada paso termina con pruebas en verde y corresponde a un commit.
+Cada paso termina con pruebas en verde. Los pasos muy relacionados pueden compartir commit.
 
 1. Especificación y contrato.
 2. Proyecto backend, modelo, migración y datos iniciales.

@@ -44,7 +44,7 @@ Escrita antes de implementar. Documentos relacionados:
 - **CA03.1** Con datos válidos se devuelve 201 y la reserva creada.
 - **CA03.2** Se rechaza con 400 un inicio o fin que no sea múltiplo de 30 minutos, un fin que no sea posterior al inicio, una duración mayor de 4 horas o un horario fuera de 08:00-20:00.
 - **CA03.3** Una duración de exactamente 4 horas se acepta.
-- **CA03.4** Se rechaza con 400 un título vacío, solo con espacios o de más de 120 caracteres.
+- **CA03.4** Se rechaza con 400 un título vacío, solo con espacios o caracteres invisibles, o de más de 120 caracteres.
 - **CA03.5** Se rechaza con 400 un inicio anterior a ahora.
 - **CA03.6** Una sala inexistente devuelve 404.
 
@@ -87,7 +87,7 @@ Escrita antes de implementar. Documentos relacionados:
 ### No funcionales
 
 - **CAN1.1** `openapi.yaml` describe todos los endpoints y la API responde según ese contrato.
-- **CAN1.2** Todo error de la API es `application/problem+json` con un campo `codigo` estable.
+- **CAN1.2** Todo error de la API es `application/problem+json` con un campo `codigo` estable. Quedan fuera las peticiones que el servidor web rechaza antes de llegar a la aplicación.
 - **CAN2.1** Una base vacía queda lista, con esquema y datos iniciales, solo con las migraciones.
 - **CAN2.2** Sin usuario, o con uno desconocido, los endpoints de reservas devuelven 401.
 

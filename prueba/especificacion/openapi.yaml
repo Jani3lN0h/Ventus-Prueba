@@ -157,6 +157,11 @@ paths:
                     status: 409
                     detail: Ya tienes 3 reservas activas, el máximo permitido.
                     codigo: LIMITE_RESERVAS_ACTIVAS
+        '415':
+          description: '`VALIDACION`: el cuerpo no es `application/json`'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
         default: { $ref: '#/components/responses/ErrorInesperado' }
 
   /api/reservas/{reservaId}/cancelacion:
@@ -216,12 +221,12 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problema' }
     NoEncontrado:
-      description: '`SALA_NO_ENCONTRADA` o `RESERVA_NO_ENCONTRADA`'
+      description: '`SALA_NO_ENCONTRADA`, `RESERVA_NO_ENCONTRADA` o, si el identificador de la ruta no es un número, `RUTA_NO_ENCONTRADA`'
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problema' }
     ErrorInesperado:
-      description: '`ERROR_INTERNO`: fallo no previsto, sin detalles técnicos'
+      description: '`ERROR_INTERNO` (5xx): fallo no previsto, sin detalles técnicos. Otros 4xx, como un método no permitido (405), usan `VALIDACION`'
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problema' }
