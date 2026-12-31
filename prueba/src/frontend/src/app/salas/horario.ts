@@ -1,0 +1,39 @@
+import { AbstractControl, ValidationErrors } from '@angular/forms';
+
+const APERTURA = 8 * 60;
+const CIERRE = 20 * 60;
+const FRANJA = 30;
+const DURACION_MAXIMA = 4 * 60;
+
+/** Horas de 08:00 a 20:00 cada 30 minutos. */
+export const HORAS = Array.from({ length: (CIERRE - APERTURA) / FRANJA + 1 }, (_, i) =>
+  aHora(APERTURA + i * FRANJA),
+);
+export const HORAS_INICIO = HORAS.slice(0, -1);
+export const HORAS_FIN = HORAS.slice(1);
+
+export function aMinutos(hora: string): number {
+  const [horas, minutos] = hora.split(':').map(Number);
+  return horas * 60 + minutos;
+}
+
+function aHora(minutos: number): string {
+  const dos = (n: number) => String(n).padStart(2, '0');
+  return `${dos(Math.floor(minutos / 60))}:${dos(minutos % 60)}`;
+}
+
+/** Valida el orden y la duración máxima entre `horaInicio` y `horaFin`. */
+export function validarHorario(grupo: AbstractControl): ValidationErrors | null {
+  const { horaInicio, horaFin } = grupo.value as { horaInicio: string; horaFin: string };
+  if (!horaInicio || !horaFin) return null;
+
+  const duracion = aMinutos(horaFin) - aMinutos(horaInicio);
+  if (duracion <= 0) return { orden: true };
+  return duracion > DURACION_MAXIMA ? { duracion: true } : null;
+}
+
+export function validarTitulo(control: AbstractControl<string>): ValidationErrors | null {
+  const longitud = control.value.trim().length;
+  if (longitud === 0) return { vacio: true };
+  return longitud > 120 ? { largo: true } : null;
+}

@@ -1,0 +1,82 @@
+<form [formGroup]="formulario" (ngSubmit)="enviar()" novalidate>
+  <h3>Nueva reserva</h3>
+  <p>
+    Organizador:
+    @if (usuario(); as actual) {
+      <strong>{{ actual.nombre }}</strong>
+    } @else {
+      <strong class="texto-error">elige un usuario en la cabecera para reservar</strong>
+    }
+  </p>
+
+  <div class="campos">
+    <div class="campo">
+      <label for="horaInicio">Hora de inicio</label>
+      <select id="horaInicio" formControlName="horaInicio" aria-describedby="error-inicio">
+        <option value="">Elige</option>
+        @for (hora of horasInicio; track hora) {
+          <option [value]="hora">{{ hora }}</option>
+        }
+      </select>
+      <span id="error-inicio" class="texto-error">
+        @if (formulario.controls.horaInicio.touched && formulario.controls.horaInicio.invalid) {
+          Indica la hora de inicio.
+        }
+      </span>
+    </div>
+
+    <div class="campo">
+      <label for="horaFin">Hora de fin</label>
+      <select id="horaFin" formControlName="horaFin" aria-describedby="error-fin">
+        <option value="">Elige</option>
+        @for (hora of horasFin; track hora) {
+          <option [value]="hora">{{ hora }}</option>
+        }
+      </select>
+      <span id="error-fin" class="texto-error">
+        @if (formulario.hasError('orden')) {
+          La hora de fin debe ser posterior a la de inicio.
+        } @else if (formulario.hasError('duracion')) {
+          La duración máxima es de 4 horas.
+        } @else if (formulario.controls.horaFin.touched && formulario.controls.horaFin.invalid) {
+          Indica la hora de fin.
+        }
+      </span>
+    </div>
+  </div>
+
+  <div class="campo">
+    <label for="titulo">Título</label>
+    <input id="titulo" type="text" formControlName="titulo" aria-describedby="error-titulo" />
+    <span id="error-titulo" class="texto-error">
+      @if (formulario.controls.titulo.touched) {
+        @if (formulario.controls.titulo.hasError('vacio')) {
+          Escribe un título.
+        } @else if (formulario.controls.titulo.hasError('largo')) {
+          El título admite hasta 120 caracteres.
+        }
+      }
+    </span>
+  </div>
+
+  @if (error(); as fallo) {
+    <div class="aviso aviso-error" role="alert">
+      @for (mensaje of fallo.mensajes; track mensaje) {
+        <p>{{ mensaje }}</p>
+      }
+    </div>
+  }
+
+  @if (reservaCreada(); as reserva) {
+    <div class="aviso aviso-exito" role="status">
+      <p>
+        Reserva creada: {{ reserva.titulo }}, {{ reserva.fecha | date: 'd MMM y' }} de
+        {{ reserva.horaInicio }} a {{ reserva.horaFin }}.
+      </p>
+    </div>
+  }
+
+  <button type="submit" class="principal" [disabled]="!usuario() || enviando()">
+    {{ enviando() ? 'Reservando…' : 'Reservar' }}
+  </button>
+</form>

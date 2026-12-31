@@ -1,0 +1,264 @@
+:root {
+  --fondo: #f5f6f8;
+  --superficie: #ffffff;
+  --texto: #1d2733;
+  --tenue: #566273;
+  --borde: #c3cad4;
+  --acento: #1f4f8f;
+  --acento-suave: #e4edf9;
+  --error: #a32020;
+  --error-suave: #fdecec;
+  --exito: #1c6237;
+  --exito-suave: #e6f4eb;
+  color: var(--texto);
+  background: var(--fondo);
+  font:
+    1rem/1.5 system-ui,
+    sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0 0 0.75rem;
+}
+
+h1 {
+  font-size: 1.25rem;
+  margin: 0;
+}
+
+h2 {
+  font-size: 1.25rem;
+}
+
+h3 {
+  font-size: 1.1rem;
+}
+
+main {
+  max-width: 75rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--borde);
+  border-radius: 0.375rem;
+  background: var(--superficie);
+}
+
+button {
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--acento);
+}
+
+button:disabled {
+  cursor: not-allowed;
+  color: var(--tenue);
+  background: #e9ecf0;
+}
+
+button[aria-pressed='true'] {
+  border-color: var(--acento);
+  background: var(--acento-suave);
+}
+
+:focus-visible {
+  outline: 3px solid var(--acento);
+  outline-offset: 2px;
+}
+
+.principal:not(:disabled) {
+  color: #ffffff;
+  background: var(--acento);
+}
+
+.peligro:not(:disabled) {
+  color: #ffffff;
+  background: var(--error);
+}
+
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 2rem;
+  padding: 0.75rem 1rem;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--borde);
+}
+
+.cabecera nav {
+  display: flex;
+  gap: 1rem;
+}
+
+.cabecera a {
+  color: var(--acento);
+  padding: 0.25rem 0;
+  text-decoration: none;
+}
+
+.cabecera a.activo {
+  font-weight: 600;
+  border-bottom: 2px solid var(--acento);
+}
+
+.usuario {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.columnas {
+  display: grid;
+  gap: 2rem;
+}
+
+.campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0 1rem;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0.75rem;
+}
+
+.campo label {
+  font-weight: 600;
+}
+
+.lista {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tarjeta {
+  width: 100%;
+  padding: 0.75rem;
+  text-align: left;
+  border: 1px solid var(--borde);
+  border-radius: 0.375rem;
+}
+
+.tarjeta strong,
+.tarjeta span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.reserva {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  background: var(--superficie);
+}
+
+.reserva > div:first-child {
+  flex: 1 1 16rem;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.reserva .acciones {
+  margin: 0;
+}
+
+.franjas {
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  margin-bottom: 1.5rem;
+}
+
+.franja {
+  width: 100%;
+}
+
+.franja small {
+  display: block;
+}
+
+.franja.ocupada {
+  color: var(--error);
+  background: var(--error-suave);
+}
+
+.aviso {
+  margin-bottom: 0.75rem;
+  padding: 0.75rem;
+  border-radius: 0.375rem;
+}
+
+.aviso p {
+  margin: 0;
+}
+
+.aviso button {
+  margin-top: 0.5rem;
+}
+
+.aviso-error {
+  color: var(--error);
+  background: var(--error-suave);
+}
+
+.aviso-exito {
+  color: var(--exito);
+  background: var(--exito-suave);
+}
+
+.tenue {
+  color: var(--tenue);
+}
+
+.texto-error {
+  color: var(--error);
+}
+
+@media (min-width: 56rem) {
+  .columnas {
+    grid-template-columns: minmax(18rem, 1fr) 2fr;
+    align-items: start;
+  }
+
+  .lista-salas {
+    max-height: 70vh;
+    padding: 0.25rem;
+    overflow-y: auto;
+  }
+}

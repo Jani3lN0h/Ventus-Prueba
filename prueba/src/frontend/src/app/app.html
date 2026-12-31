@@ -1,0 +1,30 @@
+<header class="cabecera">
+  <h1>Reserva de salas</h1>
+  <nav aria-label="Principal">
+    <a routerLink="/salas" routerLinkActive="activo" ariaCurrentWhenActive="page">Salas</a>
+    <a routerLink="/mis-reservas" routerLinkActive="activo" ariaCurrentWhenActive="page">
+      Mis reservas
+    </a>
+  </nav>
+  <div class="usuario">
+    <label for="usuario">Usuario</label>
+    @if (usuarios.hasValue()) {
+      <select id="usuario" #selector (change)="cambiarUsuario(selector.value)">
+        <option value="" [selected]="!usuario()">Elige un usuario</option>
+        @for (opcion of usuarios.value(); track opcion.id) {
+          <option [value]="opcion.id" [selected]="opcion.id === usuario()?.id">
+            {{ opcion.nombre }}
+          </option>
+        }
+      </select>
+    } @else if (usuarios.error()) {
+      <button id="usuario" type="button" (click)="usuarios.reload()">Reintentar carga</button>
+    } @else {
+      <span role="status">Cargando…</span>
+    }
+  </div>
+</header>
+
+<main>
+  <router-outlet />
+</main>

@@ -1,0 +1,121 @@
+<div class="columnas">
+  <section aria-labelledby="titulo-salas">
+    <h2 id="titulo-salas">Salas</h2>
+    <div class="campos">
+      <div class="campo">
+        <label for="sede">Sede</label>
+        <select id="sede" #sede (change)="cambiarSede(sede.value)">
+          <option value="">Todas</option>
+          @if (sedes.hasValue()) {
+            @for (opcion of sedes.value(); track opcion.id) {
+              <option [value]="opcion.id">{{ opcion.nombre }}</option>
+            }
+          }
+        </select>
+      </div>
+      <div class="campo">
+        <label for="capacidad">Capacidad mínima</label>
+        <input
+          id="capacidad"
+          type="text"
+          inputmode="numeric"
+          placeholder="Cualquiera"
+          aria-describedby="error-capacidad"
+          #campoCapacidad
+          (input)="capacidad.set(campoCapacidad.value.trim())"
+        />
+        <span id="error-capacidad" class="texto-error">
+          @if (!capacidadValida()) {
+            Escribe un número entero entre 1 y 9999.
+          }
+        </span>
+      </div>
+    </div>
+
+    @if (salas.error(); as fallo) {
+      <div class="aviso aviso-error" role="alert">
+        <p>{{ interpretarError(fallo).mensajes[0] }}</p>
+        <button type="button" (click)="salas.reload(); sedes.reload()">Reintentar</button>
+      </div>
+    } @else if (salas.isLoading()) {
+      <p role="status">Cargando salas…</p>
+    } @else if (salas.hasValue()) {
+      <ul class="lista lista-salas">
+        @for (opcion of salas.value(); track opcion.id) {
+          <li>
+            <button
+              type="button"
+              class="tarjeta"
+              [attr.aria-pressed]="opcion.id === sala()?.id"
+              (click)="sala.set(opcion)"
+            >
+              <strong>{{ opcion.nombre }}</strong>
+              <span>Sede {{ opcion.sede.nombre }} · {{ opcion.capacidad }} personas</span>
+              <span class="tenue">{{ opcion.equipamiento.join(', ') || 'Sin equipamiento' }}</span>
+            </button>
+          </li>
+        } @empty {
+          <li>Ninguna sala cumple los filtros.</li>
+        }
+      </ul>
+    }
+  </section>
+
+  <section aria-labelledby="titulo-disponibilidad">
+    @if (sala(); as elegida) {
+      <h2 id="titulo-disponibilidad">Disponibilidad de {{ elegida.nombre }}</h2>
+      <div class="campo">
+        <label for="fecha">Fecha</label>
+        <input
+          id="fecha"
+          type="date"
+          [min]="hoy"
+          [value]="fecha()"
+          #campoFecha
+          (change)="fecha.set(campoFecha.value)"
+        />
+      </div>
+
+      @if (!fecha()) {
+        <p class="texto-error">Elige una fecha.</p>
+      } @else if (disponibilidad.error()) {
+        <div class="aviso aviso-error" role="alert">
+          <p>{{ interpretarError(disponibilidad.error()).mensajes[0] }}</p>
+          <button type="button" (click)="disponibilidad.reload()">Reintentar</button>
+        </div>
+      } @else if (disponibilidad.hasValue()) {
+        <p class="tenue">Elige una franja libre para usarla como inicio.</p>
+        <ul class="lista franjas">
+          @for (franja of disponibilidad.value().franjas; track franja.horaInicio) {
+            <li>
+              <button
+                type="button"
+                class="franja"
+                [class.ocupada]="franja.estado === 'Ocupada'"
+                [disabled]="franja.estado !== 'Libre'"
+                (click)="usarFranja(franja)"
+              >
+                {{ franja.horaInicio }}–{{ franja.horaFin }}
+                <small>{{ franja.estado }}</small>
+              </button>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p role="status">Consultando disponibilidad…</p>
+      }
+
+      @if (fecha()) {
+        <app-formulario-reserva
+          [sala]="elegida"
+          [fecha]="fecha()"
+          (creada)="disponibilidad.reload()"
+          (solapada)="disponibilidad.reload()"
+        />
+      }
+    } @else {
+      <h2 id="titulo-disponibilidad">Disponibilidad</h2>
+      <p>Elige una sala para ver sus franjas y reservar.</p>
+    }
+  </section>
+</div>

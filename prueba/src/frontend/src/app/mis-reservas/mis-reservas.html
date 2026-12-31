@@ -1,0 +1,100 @@
+<section aria-labelledby="titulo-reservas">
+  <h2 id="titulo-reservas">Mis reservas</h2>
+
+  @if (!usuario()) {
+    <p>Elige un usuario en la cabecera para ver sus reservas.</p>
+  } @else {
+    <div class="acciones" role="group" aria-label="Periodo">
+      <button
+        type="button"
+        [attr.aria-pressed]="periodo() === 'proximas'"
+        (click)="periodo.set('proximas')"
+      >
+        Próximas
+      </button>
+      <button
+        type="button"
+        [attr.aria-pressed]="periodo() === 'pasadas'"
+        (click)="periodo.set('pasadas')"
+      >
+        Pasadas
+      </button>
+    </div>
+
+    @if (aviso(); as actual) {
+      <div
+        class="aviso"
+        [class.aviso-exito]="actual.tipo === 'exito'"
+        [class.aviso-error]="actual.tipo === 'error'"
+        [attr.role]="actual.tipo === 'error' ? 'alert' : 'status'"
+      >
+        <p>{{ actual.mensaje }}</p>
+      </div>
+    }
+
+    @if (reservas.error(); as fallo) {
+      <div class="aviso aviso-error" role="alert">
+        <p>{{ interpretarError(fallo).mensajes[0] }}</p>
+        <button type="button" (click)="reservas.reload()">Reintentar</button>
+      </div>
+    } @else if (reservas.hasValue()) {
+      <ul class="lista">
+        @for (reserva of reservas.value(); track reserva.id) {
+          <li class="tarjeta reserva">
+            <div>
+              <strong>{{ reserva.titulo }}</strong>
+              <span>
+                {{ reserva.fecha | date: 'EEEE d MMM y' }}, {{ reserva.horaInicio }}–{{
+                  reserva.horaFin
+                }}
+              </span>
+              <span class="tenue"
+                >{{ reserva.sala.nombre }} · Sede {{ reserva.sala.sede.nombre }}</span
+              >
+            </div>
+
+            @if (periodo() === 'proximas') {
+              @if (!reserva.puedeCancelar) {
+                <span class="tenue">Ya no se puede cancelar: faltan menos de 2 horas</span>
+              } @else if (porConfirmar() === reserva.id) {
+                <div class="acciones" role="group" aria-label="Confirmar cancelación">
+                  <span>¿Cancelar esta reserva?</span>
+                  <button
+                    type="button"
+                    class="peligro"
+                    [disabled]="cancelando()"
+                    (click)="cancelar(reserva.id)"
+                  >
+                    {{ cancelando() ? 'Cancelando…' : 'Sí, cancelar' }}
+                  </button>
+                  <button type="button" [disabled]="cancelando()" (click)="porConfirmar.set(null)">
+                    No
+                  </button>
+                </div>
+              } @else {
+                <button
+                  type="button"
+                  [disabled]="cancelando()"
+                  [attr.aria-label]="'Cancelar ' + reserva.titulo"
+                  (click)="porConfirmar.set(reserva.id)"
+                >
+                  Cancelar
+                </button>
+              }
+            }
+          </li>
+        } @empty {
+          <li>
+            {{
+              periodo() === 'proximas'
+                ? 'No tienes reservas próximas.'
+                : 'No tienes reservas pasadas.'
+            }}
+          </li>
+        }
+      </ul>
+    } @else {
+      <p role="status">Cargando reservas…</p>
+    }
+  }
+</section>
