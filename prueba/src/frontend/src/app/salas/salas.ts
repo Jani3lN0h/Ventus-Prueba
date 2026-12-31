@@ -3,6 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Api } from '../nucleo/api';
 import { interpretarError } from '../nucleo/errores';
 import { hoyEnSedes } from '../nucleo/fechas';
+import { trasPintar } from '../nucleo/foco';
 import { Franja, Sala } from '../nucleo/modelos';
 import { FormularioReserva } from './formulario-reserva';
 
@@ -14,6 +15,10 @@ import { FormularioReserva } from './formulario-reserva';
 export class Salas {
   private readonly api = inject(Api);
   private readonly formulario = viewChild(FormularioReserva);
+  private readonly trasPintar = trasPintar();
+
+  /** Mientras se envía una reserva no se cambia de sala ni de fecha, para no mezclar respuestas. */
+  protected readonly enviando = computed(() => this.formulario()?.enviando() ?? false);
 
   protected readonly interpretarError = interpretarError;
   protected readonly hoy = hoyEnSedes();
@@ -43,6 +48,15 @@ export class Salas {
 
   protected cambiarSede(valor: string): void {
     this.sedeId.set(valor ? Number(valor) : null);
+  }
+
+  protected elegirSala(sala: Sala): void {
+    this.sala.set(sala);
+    // En pantallas estrechas el panel queda debajo de la lista de salas.
+    this.trasPintar('#titulo-disponibilidad', (titulo) => {
+      const { top } = titulo.getBoundingClientRect();
+      if (top < 0 || top > window.innerHeight / 2) titulo.scrollIntoView();
+    });
   }
 
   protected usarFranja(franja: Franja): void {

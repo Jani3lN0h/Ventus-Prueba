@@ -23,6 +23,8 @@
 
     @if (aviso(); as actual) {
       <div
+        id="aviso"
+        tabindex="-1"
         class="aviso"
         [class.aviso-exito]="actual.tipo === 'exito'"
         [class.aviso-error]="actual.tipo === 'error'"
@@ -63,11 +65,12 @@
                     type="button"
                     class="peligro"
                     [disabled]="cancelando()"
-                    (click)="cancelar(reserva.id)"
+                    [id]="'confirmar-' + reserva.id"
+                    (click)="cancelar(reserva)"
                   >
                     {{ cancelando() ? 'Cancelando…' : 'Sí, cancelar' }}
                   </button>
-                  <button type="button" [disabled]="cancelando()" (click)="porConfirmar.set(null)">
+                  <button type="button" [disabled]="cancelando()" (click)="descartar(reserva.id)">
                     No
                   </button>
                 </div>
@@ -76,7 +79,8 @@
                   type="button"
                   [disabled]="cancelando()"
                   [attr.aria-label]="'Cancelar ' + reserva.titulo"
-                  (click)="porConfirmar.set(reserva.id)"
+                  [id]="'cancelar-' + reserva.id"
+                  (click)="pedirConfirmacion(reserva.id)"
                 >
                   Cancelar
                 </button>

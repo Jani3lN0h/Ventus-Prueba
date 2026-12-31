@@ -65,6 +65,31 @@ describe('MisReservas', () => {
     expect(raiz.textContent).toContain('Ya no se puede cancelar');
   });
 
+  it('no muestra al usuario nuevo el resultado de una cancelación ajena', async () => {
+    await responder('proximas', [RESERVA]);
+    pulsar('Cancelar');
+    pulsar('Sí, cancelar');
+    TestBed.inject(UsuarioActual).elegir(BRUNO);
+    fixture.detectChanges();
+    http.expectOne('/api/reservas/7/cancelacion').flush(null);
+    fixture.detectChanges();
+    await responder('proximas', []);
+
+    expect(raiz.textContent).not.toContain('Reserva cancelada');
+  });
+
+  it('mueve el foco al pedir y al descartar la confirmación', async () => {
+    document.body.append(raiz);
+    await responder('proximas', [RESERVA]);
+    pulsar('Cancelar');
+    await fixture.whenStable();
+    expect(document.activeElement?.id).toBe('confirmar-7');
+
+    pulsar('No');
+    await fixture.whenStable();
+    expect(document.activeElement?.id).toBe('cancelar-7');
+  });
+
   it('las pasadas no ofrecen cancelar', async () => {
     await responder('proximas', []);
     pulsar('Pasadas');

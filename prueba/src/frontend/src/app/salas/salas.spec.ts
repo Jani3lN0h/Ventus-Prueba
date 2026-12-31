@@ -2,7 +2,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Disponibilidad } from '../nucleo/modelos';
-import { SALA } from '../nucleo/pruebas';
+import { ANA, problema, RESERVA, SALA } from '../nucleo/pruebas';
+import { UsuarioActual } from '../nucleo/usuario-actual';
 import { Salas } from './salas';
 
 describe('Salas', () => {
@@ -44,6 +45,51 @@ describe('Salas', () => {
     await fixture.whenStable();
 
     expect(raiz.textContent).toContain('Ninguna sala cumple los filtros.');
+  });
+
+  it.each([
+    ['crear', () => [RESERVA] as const],
+    ['un solape', () => problema(409, 'RESERVA_SOLAPADA', 'Ocupada.')],
+  ])(
+    'vuelve a consultar la disponibilidad tras %s y bloquea el cambio de sala al enviar',
+    async (_, respuesta) => {
+      TestBed.inject(UsuarioActual).elegir(ANA);
+      const sala = raiz.querySelector<HTMLButtonElement>('.lista-salas button')!;
+      sala.click();
+      fixture.detectChanges();
+      const esDisponibilidad = (p: { url: string }) => p.url === '/api/salas/1/disponibilidad';
+      const franjas = [{ horaInicio: '10:00', horaFin: '10:30', estado: 'Libre' }];
+      http.expectOne(esDisponibilidad).flush({ salaId: 1, fecha: '2027-03-16', franjas });
+      await fixture.whenStable();
+      raiz.querySelector<HTMLButtonElement>('.franja')!.click();
+      const titulo = raiz.querySelector<HTMLInputElement>('#titulo')!;
+      titulo.value = 'Planeación';
+      titulo.dispatchEvent(new Event('input'));
+      raiz.querySelector('form')!.dispatchEvent(new Event('submit'));
+      fixture.detectChanges();
+      expect(sala.disabled).toBe(true);
+
+      const [cuerpo, opciones] = respuesta();
+      http.expectOne('/api/reservas').flush(cuerpo, opciones);
+      fixture.detectChanges();
+
+      http.expectOne(esDisponibilidad);
+      expect(sala.disabled).toBe(false);
+    },
+  );
+
+  it('avisa si fallan solo las sedes y permite reintentar', async () => {
+    const otra = TestBed.createComponent(Salas);
+    otra.detectChanges();
+    http.expectOne('/api/sedes').flush(...problema(500, 'ERROR_INTERNO', 'Fallo.'));
+    http.expectOne('/api/salas').flush([SALA]);
+    await otra.whenStable();
+
+    const aviso = otra.nativeElement.querySelector('[role=alert]') as HTMLElement;
+    expect(aviso.textContent).toContain('No se pudieron cargar las sedes');
+    aviso.querySelector('button')!.click();
+    otra.detectChanges();
+    http.expectOne('/api/sedes');
   });
 
   it('no consulta con una capacidad no válida', () => {

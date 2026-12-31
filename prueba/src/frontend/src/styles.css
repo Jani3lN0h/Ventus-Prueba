@@ -218,7 +218,12 @@ button[aria-pressed='true'] {
   background: var(--error-suave);
 }
 
+[aria-invalid='true'] {
+  border-color: var(--error);
+}
+
 .aviso {
+  overflow-wrap: anywhere;
   margin-bottom: 0.75rem;
   padding: 0.75rem;
   border-radius: 0.375rem;

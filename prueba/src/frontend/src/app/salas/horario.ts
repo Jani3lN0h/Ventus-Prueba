@@ -33,7 +33,7 @@ export function validarHorario(grupo: AbstractControl): ValidationErrors | null 
 }
 
 export function validarTitulo(control: AbstractControl<string>): ValidationErrors | null {
-  const longitud = control.value.trim().length;
-  if (longitud === 0) return { vacio: true };
-  return longitud > 120 ? { largo: true } : null;
+  // Un título con solo caracteres invisibles, como el espacio de ancho cero, también está vacío.
+  if (!/[^\s\p{Cc}\p{Cf}]/u.test(control.value)) return { vacio: true };
+  return control.value.trim().length > 120 ? { largo: true } : null;
 }

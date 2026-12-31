@@ -1,9 +1,19 @@
 import { DatePipe } from '@angular/common';
-import { Component, effect, inject, input, output, signal, untracked } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Api } from '../nucleo/api';
 import { ErrorApi, interpretarError } from '../nucleo/errores';
-import { Franja, Reserva, Sala } from '../nucleo/modelos';
+import { Franja, Reserva, Sala, Usuario } from '../nucleo/modelos';
 import { UsuarioActual } from '../nucleo/usuario-actual';
 import { aMinutos, HORAS_FIN, HORAS_INICIO, validarHorario, validarTitulo } from './horario';
 
@@ -16,14 +26,18 @@ export class FormularioReserva {
   readonly sala = input.required<Sala>();
   readonly fecha = input.required<string>();
 
+  readonly franjas = input<Franja[]>([]);
+
   readonly creada = output<void>();
   readonly solapada = output<void>();
 
   private readonly api = inject(Api);
+  private readonly destruccion = inject(DestroyRef);
+  private readonly raiz: HTMLElement = inject(ElementRef).nativeElement;
   protected readonly usuario = inject(UsuarioActual).usuario;
   protected readonly horasInicio = HORAS_INICIO;
   protected readonly horasFin = HORAS_FIN;
-  protected readonly enviando = signal(false);
+  readonly enviando = signal(false);
   protected readonly error = signal<ErrorApi | null>(null);
   protected readonly reservaCreada = signal<Reserva | null>(null);
 
@@ -65,10 +79,18 @@ export class FormularioReserva {
 
   protected enviar(): void {
     this.formulario.markAllAsTouched();
-    if (this.formulario.invalid || !this.usuario() || this.enviando()) return;
+    const usuario = this.usuario();
+    if (!usuario || this.enviando()) return;
+
+    const campo = this.primerCampoConError();
+    if (campo) {
+      this.raiz.querySelector<HTMLElement>(`#${campo}`)?.focus();
+      return;
+    }
 
     const { horaInicio, horaFin, titulo } = this.formulario.getRawValue();
     this.enviando.set(true);
+    this.formulario.disable();
     this.limpiarAvisos();
     this.api
       .crearReserva({
@@ -80,18 +102,58 @@ export class FormularioReserva {
       })
       .subscribe({
         next: (reserva) => {
-          this.enviando.set(false);
+          if (!this.terminarEnvio(usuario)) return;
           this.formulario.reset();
           this.reservaCreada.set(reserva);
           this.creada.emit();
         },
         error: (fallo) => {
-          this.enviando.set(false);
+          if (!this.terminarEnvio(usuario)) return;
           const error = interpretarError(fallo);
           this.error.set(error);
           if (error.codigo === 'RESERVA_SOLAPADA') this.solapada.emit();
         },
       });
+  }
+
+  protected errorInicio(): string | null {
+    const { horaInicio } = this.formulario.controls;
+    if (horaInicio.touched && !horaInicio.value) return 'Indica la hora de inicio.';
+    const yaPaso = this.franjas().some(
+      (f) => f.horaInicio === horaInicio.value && f.estado === 'Pasada',
+    );
+    return yaPaso ? 'Esa hora ya pasó.' : null;
+  }
+
+  protected errorFin(): string | null {
+    const { horaFin } = this.formulario.controls;
+    if (horaFin.touched && !horaFin.value) return 'Indica la hora de fin.';
+    if (this.formulario.hasError('orden'))
+      return 'La hora de fin debe ser posterior a la de inicio.';
+    return this.formulario.hasError('duracion') ? 'La duración máxima es de 4 horas.' : null;
+  }
+
+  protected errorTitulo(): string | null {
+    const { titulo } = this.formulario.controls;
+    if (!titulo.touched) return null;
+    if (titulo.hasError('vacio')) return 'Escribe un título.';
+    return titulo.hasError('largo') ? 'El título admite hasta 120 caracteres.' : null;
+  }
+
+  private primerCampoConError(): string | null {
+    if (this.errorInicio()) return 'horaInicio';
+    if (this.errorFin()) return 'horaFin';
+    return this.errorTitulo() ? 'titulo' : null;
+  }
+
+  /** Indica si la respuesta aún corresponde a la pantalla: el usuario pudo cambiar o salir de ella. */
+  private terminarEnvio(usuario: Usuario): boolean {
+    if (this.destruccion.destroyed) return false;
+    this.enviando.set(false);
+    this.formulario.enable();
+    if (this.usuario()?.id === usuario.id) return true;
+    this.creada.emit();
+    return false;
   }
 
   private limpiarAvisos(): void {

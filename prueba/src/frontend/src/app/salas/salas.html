@@ -32,6 +32,13 @@
       </div>
     </div>
 
+    @if (sedes.error() && !salas.error()) {
+      <div class="aviso aviso-error" role="alert">
+        <p>No se pudieron cargar las sedes para el filtro.</p>
+        <button type="button" (click)="sedes.reload()">Reintentar</button>
+      </div>
+    }
+
     @if (salas.error(); as fallo) {
       <div class="aviso aviso-error" role="alert">
         <p>{{ interpretarError(fallo).mensajes[0] }}</p>
@@ -47,7 +54,8 @@
               type="button"
               class="tarjeta"
               [attr.aria-pressed]="opcion.id === sala()?.id"
-              (click)="sala.set(opcion)"
+              [disabled]="enviando()"
+              (click)="elegirSala(opcion)"
             >
               <strong>{{ opcion.nombre }}</strong>
               <span>Sede {{ opcion.sede.nombre }} · {{ opcion.capacidad }} personas</span>
@@ -71,6 +79,7 @@
           type="date"
           [min]="hoy"
           [value]="fecha()"
+          [disabled]="enviando()"
           #campoFecha
           (change)="fecha.set(campoFecha.value)"
         />
@@ -92,7 +101,7 @@
                 type="button"
                 class="franja"
                 [class.ocupada]="franja.estado === 'Ocupada'"
-                [disabled]="franja.estado !== 'Libre'"
+                [disabled]="franja.estado !== 'Libre' || enviando()"
                 (click)="usarFranja(franja)"
               >
                 {{ franja.horaInicio }}–{{ franja.horaFin }}
@@ -109,6 +118,7 @@
         <app-formulario-reserva
           [sala]="elegida"
           [fecha]="fecha()"
+          [franjas]="disponibilidad.hasValue() ? disponibilidad.value().franjas : []"
           (creada)="disponibilidad.reload()"
           (solapada)="disponibilidad.reload()"
         />

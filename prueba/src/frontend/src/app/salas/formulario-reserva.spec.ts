@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ANA, problema, RESERVA, SALA } from '../nucleo/pruebas';
+import { ANA, BRUNO, problema, RESERVA, SALA } from '../nucleo/pruebas';
 import { UsuarioActual } from '../nucleo/usuario-actual';
 import { FormularioReserva } from './formulario-reserva';
 
@@ -51,6 +51,7 @@ describe('FormularioReserva', () => {
     ['11:00', '10:00', 'Reunión', 'debe ser posterior'],
     ['10:00', '14:30', 'Reunión', 'La duración máxima es de 4 horas.'],
     ['10:00', '11:00', '   ', 'Escribe un título.'],
+    ['10:00', '11:00', '\u200b', 'Escribe un título.'],
     ['10:00', '11:00', 'a'.repeat(121), 'hasta 120 caracteres'],
   ])('no envía %s-%s con el título "%s"', async (inicio, fin, titulo, mensaje) => {
     await rellenar(inicio, fin, titulo);
@@ -103,6 +104,41 @@ describe('FormularioReserva', () => {
     expect(elemento<HTMLInputElement>('#titulo').value).toBe('Planeación');
     expect(elemento<HTMLSelectElement>('#horaInicio').value).toBe('10:00');
     expect(solapada).toHaveBeenCalled();
+  });
+
+  it('no aplica una respuesta tardía al usuario nuevo', async () => {
+    await rellenar('10:00', '11:00', 'Planeación');
+    await enviar();
+    expect(elemento<HTMLInputElement>('#titulo').disabled).toBe(true);
+    TestBed.inject(UsuarioActual).elegir(BRUNO);
+    http.expectOne('/api/reservas').flush(RESERVA);
+    await fixture.whenStable();
+
+    expect(texto()).not.toContain('Reserva creada');
+    expect(elemento<HTMLInputElement>('#titulo').value).toBe('Planeación');
+    expect(elemento<HTMLInputElement>('#titulo').disabled).toBe(false);
+  });
+
+  it('una respuesta posterior a salir de la pantalla no provoca errores', async () => {
+    await rellenar('10:00', '11:00', 'Planeación');
+    await enviar();
+    fixture.destroy();
+
+    expect(() => http.expectOne('/api/reservas').flush(RESERVA)).not.toThrow();
+  });
+
+  it('rechaza una hora pasada junto al campo y lleva el foco a él', async () => {
+    fixture.componentRef.setInput('franjas', [
+      { horaInicio: '08:00', horaFin: '08:30', estado: 'Pasada' },
+    ]);
+    document.body.append(fixture.nativeElement);
+    await rellenar('08:00', '09:00', 'Planeación');
+    await enviar();
+
+    expect(elemento('#error-inicio').textContent).toContain('Esa hora ya pasó.');
+    expect(elemento('#horaInicio').getAttribute('aria-invalid')).toBe('true');
+    expect(document.activeElement?.id).toBe('horaInicio');
+    http.expectNone('/api/reservas');
   });
 
   it('no permite reservar sin usuario', async () => {
