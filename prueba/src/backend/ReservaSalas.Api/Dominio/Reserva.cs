@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Text;
+
 namespace ReservaSalas.Api.Dominio;
 
 public class Reserva
@@ -19,4 +22,9 @@ public class Reserva
 
     public bool EstaEnPlazoDeCancelacion(DateTime ahora) =>
         Fecha.ToDateTime(HoraInicio) - ahora >= AntelacionMinimaCancelacion;
+
+    /// <summary>Falso si solo hay espacios o caracteres invisibles, como el espacio de ancho cero.</summary>
+    public static bool TieneTextoVisible(string titulo) => titulo.EnumerateRunes().Any(caracter =>
+        !Rune.IsWhiteSpace(caracter)
+        && Rune.GetUnicodeCategory(caracter) is not (UnicodeCategory.Control or UnicodeCategory.Format));
 }

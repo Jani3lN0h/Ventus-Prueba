@@ -75,7 +75,9 @@ public class ServicioReservas(ReservaSalasDbContext db, HoraLocal horaLocal)
     private void Validar(Reserva reserva)
     {
         var errores = HorarioReserva.Validar(reserva.HoraInicio, reserva.HoraFin);
-        if (reserva.Titulo.Length > Reserva.LongitudMaximaTitulo)
+        if (!Reserva.TieneTextoVisible(reserva.Titulo))
+            errores["titulo"] = ["Escribe un título."];
+        else if (reserva.Titulo.Length > Reserva.LongitudMaximaTitulo)
             errores["titulo"] = [$"El título admite hasta {Reserva.LongitudMaximaTitulo} caracteres."];
         if (reserva.Fecha.ToDateTime(reserva.HoraInicio) < horaLocal.Ahora)
             errores.TryAdd("horaInicio", ["La reserva no puede empezar en el pasado."]);

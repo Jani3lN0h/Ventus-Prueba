@@ -22,11 +22,25 @@ public static class ConfiguracionErrores
         });
         services.Configure<MvcOptions>(options =>
         {
+            // Los campos obligatorios se declaran con [Required] y mensaje propio; el implícito está en inglés.
+            options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
             var mensajes = options.ModelBindingMessageProvider;
+            mensajes.SetMissingRequestBodyRequiredValueAccessor(() => "Envía los datos en el cuerpo de la solicitud.");
             mensajes.SetAttemptedValueIsInvalidAccessor((_, _) => MensajeValorNoValido);
             mensajes.SetNonPropertyAttemptedValueIsInvalidAccessor(_ => MensajeValorNoValido);
             mensajes.SetValueIsInvalidAccessor(_ => MensajeValorNoValido);
         });
+    }
+
+    /// <summary>
+    /// Da cuerpo a las respuestas de error vacías, como una ruta inexistente. Se escribe sin
+    /// IProblemDetailsService porque este responde en texto plano si el cliente no acepta JSON.
+    /// </summary>
+    public static Task EscribirEstadoAsync(HttpContext http)
+    {
+        var problema = new ProblemDetails { Status = http.Response.StatusCode };
+        Personalizar(new ProblemDetailsContext { HttpContext = http, ProblemDetails = problema });
+        return http.Response.WriteAsJsonAsync(problema, options: null, contentType: "application/problem+json");
     }
 
     private static void Personalizar(ProblemDetailsContext contexto)

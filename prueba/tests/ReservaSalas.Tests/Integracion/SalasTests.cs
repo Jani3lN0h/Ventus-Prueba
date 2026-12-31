@@ -105,9 +105,14 @@ public class SalasTests(ApiFixture api) : PruebaApi(api)
         Assert.True(problema.GetProperty("errores").TryGetProperty("fecha", out _));
     }
 
-    [Fact]
-    public async Task Una_ruta_inexistente_usa_el_mismo_formato_de_error()
+    [Theory]
+    [InlineData("application/json")]
+    [InlineData("text/html")]
+    public async Task Una_ruta_inexistente_usa_el_mismo_formato_de_error(string acepta)
     {
-        await AfirmarProblemaAsync(await Cliente().GetAsync("/api/nada"), HttpStatusCode.NotFound, "RUTA_NO_ENCONTRADA");
+        var cliente = Cliente();
+        cliente.DefaultRequestHeaders.Add("Accept", acepta);
+
+        await AfirmarProblemaAsync(await cliente.GetAsync("/api/nada"), HttpStatusCode.NotFound, "RUTA_NO_ENCONTRADA");
     }
 }

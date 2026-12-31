@@ -46,6 +46,16 @@ public abstract class PruebaApi(ApiFixture api) : IAsyncLifetime
         return (await LeerAsync(respuesta)).GetProperty("id").GetInt32();
     }
 
+    /// <summary>
+    /// Lanza las peticiones a la vez. Antes abre las conexiones a la base: si no, su coste
+    /// escalona las peticiones y la prueba pasaría aunque faltaran los bloqueos.
+    /// </summary>
+    protected async Task<HttpResponseMessage[]> EnParaleloAsync(int total, Func<int, Task<HttpResponseMessage>> peticion)
+    {
+        await Task.WhenAll(Enumerable.Range(0, total).Select(_ => Cliente(Ana).GetAsync("/api/reservas")));
+        return await Task.WhenAll(Enumerable.Range(0, total).Select(peticion));
+    }
+
     protected Task<HttpResponseMessage> CancelarAsync(int usuarioId, int reservaId) =>
         Cliente(usuarioId).PostAsync($"/api/reservas/{reservaId}/cancelacion", null);
 

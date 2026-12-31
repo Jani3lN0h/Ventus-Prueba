@@ -8,6 +8,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers().AddJsonOptions(options =>
 {
+    // El contrato exige números: "1" no es un identificador válido.
+    options.JsonSerializerOptions.NumberHandling = JsonNumberHandling.Strict;
     options.JsonSerializerOptions.Converters.Add(new HoraJsonConverter());
     options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
 });
@@ -27,7 +29,7 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
     // Un incumplimiento de reglas es un resultado esperado y no se registra como fallo.
     SuppressDiagnosticsCallback = contexto => contexto.Exception is NegocioException,
 });
-app.UseStatusCodePages();
+app.UseStatusCodePages(contexto => ConfiguracionErrores.EscribirEstadoAsync(contexto.HttpContext));
 app.MapControllers();
 
 if (app.Environment.IsDevelopment())

@@ -38,7 +38,7 @@ public class CrearReservaTests(ApiFixture api) : PruebaApi(api)
     [Fact]
     public async Task Valida_el_titulo()
     {
-        foreach (var titulo in new[] { "", "   ", new string('a', 121) })
+        foreach (var titulo in new[] { "", "   ", "\0", "\u200b", new string('a', 121) })
         {
             var problema = await AfirmarProblemaAsync(
                 await ReservarAsync(Ana, "10:00", "11:00", titulo: titulo), HttpStatusCode.BadRequest, "VALIDACION");
@@ -61,6 +61,7 @@ public class CrearReservaTests(ApiFixture api) : PruebaApi(api)
 
     [Theory]
     [InlineData("{}", "salaId")]
+    [InlineData("""{"salaId":"1","fecha":"2027-03-16","horaInicio":"10:00","horaFin":"11:00","titulo":"x"}""", "salaId")]
     [InlineData("""{"salaId":1,"fecha":"2027-02-30","horaInicio":"10:00","horaFin":"11:00","titulo":"x"}""", "fecha")]
     [InlineData("""{"salaId":1,"fecha":"2027-03-16","horaInicio":"10:00:00","horaFin":"11:00","titulo":"x"}""", "horaInicio")]
     public async Task Un_cuerpo_mal_formado_indica_el_campo(string json, string campo)
@@ -69,6 +70,18 @@ public class CrearReservaTests(ApiFixture api) : PruebaApi(api)
 
         var problema = await AfirmarProblemaAsync(respuesta, HttpStatusCode.BadRequest, "VALIDACION");
         Assert.True(problema.GetProperty("errores").TryGetProperty(campo, out _));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("null")]
+    public async Task Un_cuerpo_vacio_se_explica_en_espanol(string json)
+    {
+        var respuesta = await Cliente(Ana).PostAsync("/api/reservas", new StringContent(json, Encoding.UTF8, "application/json"));
+
+        var problema = await AfirmarProblemaAsync(respuesta, HttpStatusCode.BadRequest, "VALIDACION");
+        var mensajes = problema.GetProperty("errores").GetProperty("solicitud").EnumerateArray().Select(m => m.GetString());
+        Assert.Equal(["Envía los datos en el cuerpo de la solicitud."], mensajes);
     }
 
     [Theory]
@@ -160,8 +173,7 @@ public class CrearReservaTests(ApiFixture api) : PruebaApi(api)
     [Fact]
     public async Task Peticiones_simultaneas_por_la_misma_sala_crean_una_sola_reserva()
     {
-        var respuestas = await Task.WhenAll(
-            Enumerable.Range(0, 20).Select(i => ReservarAsync(i % 5 + 1, "10:00", "11:00")));
+        var respuestas = await EnParaleloAsync(20, i => ReservarAsync(i % 5 + 1, "10:00", "11:00"));
 
         Assert.Single(respuestas, r => r.StatusCode == HttpStatusCode.Created);
         Assert.Equal(19, respuestas.Count(r => r.StatusCode == HttpStatusCode.Conflict));
@@ -171,8 +183,7 @@ public class CrearReservaTests(ApiFixture api) : PruebaApi(api)
     [Fact]
     public async Task Peticiones_simultaneas_en_salas_distintas_no_superan_el_limite()
     {
-        var respuestas = await Task.WhenAll(
-            Enumerable.Range(1, 20).Select(sala => ReservarAsync(Ana, "10:00", "11:00", salaId: sala)));
+        var respuestas = await EnParaleloAsync(20, i => ReservarAsync(Ana, "10:00", "11:00", salaId: i + 1));
 
         Assert.Equal(3, respuestas.Count(r => r.StatusCode == HttpStatusCode.Created));
         Assert.Equal(17, respuestas.Count(r => r.StatusCode == HttpStatusCode.Conflict));

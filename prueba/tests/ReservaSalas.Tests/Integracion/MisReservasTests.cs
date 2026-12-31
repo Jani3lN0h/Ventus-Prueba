@@ -55,7 +55,7 @@ public class MisReservasTests(ApiFixture api) : PruebaApi(api)
     {
         var id = await ReservarConExitoAsync(Ana, "10:00", "11:00");
 
-        var respuestas = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => CancelarAsync(Ana, id)));
+        var respuestas = await EnParaleloAsync(20, _ => CancelarAsync(Ana, id));
 
         Assert.Single(respuestas, r => r.StatusCode == HttpStatusCode.NoContent);
         foreach (var respuesta in respuestas.Where(r => r.StatusCode != HttpStatusCode.NoContent))
