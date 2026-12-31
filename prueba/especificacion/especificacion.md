@@ -83,6 +83,7 @@ Escrita antes de implementar. Documentos relacionados:
 - **CA08.4** Tras crear una reserva o recibir un solape, la disponibilidad se vuelve a consultar.
 - **CA08.5** Mis reservas alterna entre próximas y pasadas, y permite cancelar con confirmación previa.
 - **CA08.6** Hay estados visibles de carga, de lista vacía y de fallo de conexión.
+- **CA08.7** Al cambiar de un usuario a otro se pide confirmación. Si hay una reserva a medio capturar, se avisa de que se hará a nombre del nuevo usuario y se conserva lo escrito. Si se rechaza, no cambia nada. La primera elección no pide confirmación. *(Añadido tras la primera entrega.)*
 
 ### No funcionales
 

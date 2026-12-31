@@ -10,8 +10,10 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Api } from '../nucleo/api';
+import { BorradorReserva } from '../nucleo/borrador-reserva';
 import { ErrorApi, interpretarError } from '../nucleo/errores';
 import { Franja, Reserva, Sala, Usuario } from '../nucleo/modelos';
 import { UsuarioActual } from '../nucleo/usuario-actual';
@@ -32,6 +34,7 @@ export class FormularioReserva {
   readonly solapada = output<void>();
 
   private readonly api = inject(Api);
+  private readonly borrador = inject(BorradorReserva);
   private readonly destruccion = inject(DestroyRef);
   private readonly raiz: HTMLElement = inject(ElementRef).nativeElement;
   protected readonly usuario = inject(UsuarioActual).usuario;
@@ -51,6 +54,13 @@ export class FormularioReserva {
   );
 
   constructor() {
+    // Una reserva ya enviada no es un borrador: conserva el organizador con el que se envió.
+    this.formulario.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      const { horaInicio, horaFin, titulo } = this.formulario.getRawValue();
+      this.borrador.pendiente.set(!this.enviando() && !!(horaInicio || horaFin || titulo.trim()));
+    });
+    this.destruccion.onDestroy(() => this.borrador.pendiente.set(false));
+
     // Las horas elegidas dejan de tener sentido al cambiar de sala o de fecha; el título se conserva.
     effect(() => {
       this.sala();

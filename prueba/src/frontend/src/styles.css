@@ -8,6 +8,8 @@
   --acento-suave: #e4edf9;
   --error: #a32020;
   --error-suave: #fdecec;
+  --atencion: #6b4a00;
+  --atencion-suave: #fff3d1;
   --exito: #1c6237;
   --exito-suave: #e6f4eb;
   color: var(--texto);
@@ -132,6 +134,23 @@ button[aria-pressed='true'] {
   margin-left: auto;
 }
 
+dialog {
+  width: min(28rem, calc(100vw - 2rem));
+  padding: 1.25rem;
+  color: inherit;
+  border: 1px solid var(--borde);
+  border-radius: 0.5rem;
+}
+
+dialog::backdrop {
+  background: rgb(29 39 51 / 50%);
+}
+
+dialog .acciones {
+  justify-content: flex-end;
+  margin: 1rem 0 0;
+}
+
 .columnas {
   display: grid;
   gap: 2rem;
@@ -240,6 +259,15 @@ button[aria-pressed='true'] {
 .aviso-error {
   color: var(--error);
   background: var(--error-suave);
+}
+
+.aviso-atencion {
+  color: var(--atencion);
+  background: var(--atencion-suave);
+}
+
+dialog .aviso {
+  margin-bottom: 0.75rem;
 }
 
 .aviso-exito {

@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { BorradorReserva } from '../nucleo/borrador-reserva';
 import { ANA, BRUNO, problema, RESERVA, SALA } from '../nucleo/pruebas';
 import { UsuarioActual } from '../nucleo/usuario-actual';
 import { FormularioReserva } from './formulario-reserva';
@@ -104,6 +105,22 @@ describe('FormularioReserva', () => {
     expect(elemento<HTMLInputElement>('#titulo').value).toBe('Planeación');
     expect(elemento<HTMLSelectElement>('#horaInicio').value).toBe('10:00');
     expect(solapada).toHaveBeenCalled();
+  });
+
+  it('informa de que hay un borrador solo mientras se captura', async () => {
+    const pendiente = TestBed.inject(BorradorReserva).pendiente;
+    expect(pendiente()).toBe(false);
+    await rellenar('', '', 'Planeación');
+    expect(pendiente()).toBe(true);
+
+    await rellenar('10:00', '11:00', 'Planeación');
+    await enviar();
+    expect(pendiente()).toBe(false);
+    http.expectOne('/api/reservas').flush(...problema(409, 'RESERVA_SOLAPADA', 'Ocupada.'));
+    expect(pendiente()).toBe(true);
+
+    fixture.destroy();
+    expect(pendiente()).toBe(false);
   });
 
   it('no aplica una respuesta tardía al usuario nuevo', async () => {

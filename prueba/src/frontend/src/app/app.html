@@ -9,7 +9,7 @@
   <div class="usuario">
     <label for="usuario">Usuario</label>
     @if (usuarios.hasValue()) {
-      <select id="usuario" #selector (change)="cambiarUsuario(selector.value)">
+      <select id="usuario" #selector (change)="solicitarCambio(selector)">
         <option value="" [selected]="!usuario()">Elige un usuario</option>
         @for (opcion of usuarios.value(); track opcion.id) {
           <option [value]="opcion.id" [selected]="opcion.id === usuario()?.id">
@@ -24,6 +24,38 @@
     }
   </div>
 </header>
+
+<dialog #dialogo aria-labelledby="titulo-cambio" aria-describedby="detalle-cambio">
+  <h2 id="titulo-cambio">¿Cambiar de usuario?</h2>
+  <div id="detalle-cambio">
+    @if (nuevoUsuario(); as nuevo) {
+      <p>
+        Vas a cambiar de <strong>{{ usuario()?.nombre }}</strong> a
+        <strong>{{ nuevo.nombre }}</strong>.
+      </p>
+      @if (hayBorrador()) {
+        <p class="aviso aviso-atencion">
+          Tienes una reserva sin terminar. Conservarás lo que escribiste, pero la reserva se hará a
+          nombre de <strong>{{ nuevo.nombre }}</strong>.
+        </p>
+      }
+    } @else {
+      <p>
+        Dejarás de usar la aplicación como <strong>{{ usuario()?.nombre }}</strong>.
+      </p>
+      @if (hayBorrador()) {
+        <p class="aviso aviso-atencion">
+          Tienes una reserva sin terminar. No podrás enviarla hasta que elijas otro usuario, y se
+          hará a su nombre.
+        </p>
+      }
+    }
+  </div>
+  <div class="acciones">
+    <button type="button" (click)="dialogo.close()">No cambiar</button>
+    <button type="button" class="principal" (click)="confirmarCambio()">Cambiar usuario</button>
+  </div>
+</dialog>
 
 <main>
   <router-outlet />
