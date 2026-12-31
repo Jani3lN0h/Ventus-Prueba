@@ -1,8 +1,11 @@
 <section aria-labelledby="titulo-reservas">
-  <h2 id="titulo-reservas">Mis reservas</h2>
+  <h2 id="titulo-reservas"><app-icono nombre="misReservas" [tamano]="24" /> Mis reservas</h2>
 
   @if (!usuario()) {
-    <p>Elige un usuario en la cabecera para ver sus reservas.</p>
+    <p class="vacio">
+      <app-icono nombre="usuario" [tamano]="28" /> Elige un usuario en la cabecera para ver sus
+      reservas.
+    </p>
   } @else {
     <div class="acciones" role="group" aria-label="Periodo">
       <button
@@ -10,14 +13,14 @@
         [attr.aria-pressed]="periodo() === 'proximas'"
         (click)="periodo.set('proximas')"
       >
-        Próximas
+        <app-icono nombre="calendario" /> Próximas
       </button>
       <button
         type="button"
         [attr.aria-pressed]="periodo() === 'pasadas'"
         (click)="periodo.set('pasadas')"
       >
-        Pasadas
+        <app-icono nombre="hora" /> Pasadas
       </button>
     </div>
 
@@ -30,14 +33,18 @@
         [class.aviso-error]="actual.tipo === 'error'"
         [attr.role]="actual.tipo === 'error' ? 'alert' : 'status'"
       >
+        <app-icono [nombre]="actual.tipo === 'error' ? 'atencion' : 'exito'" />
         <p>{{ actual.mensaje }}</p>
       </div>
     }
 
     @if (reservas.error(); as fallo) {
       <div class="aviso aviso-error" role="alert">
+        <app-icono nombre="atencion" />
         <p>{{ interpretarError(fallo).mensajes[0] }}</p>
-        <button type="button" (click)="reservas.reload()">Reintentar</button>
+        <button type="button" (click)="reservas.reload()">
+          <app-icono nombre="reintentar" /> Reintentar
+        </button>
       </div>
     } @else if (reservas.hasValue()) {
       <ul class="lista">
@@ -45,19 +52,32 @@
           <li class="tarjeta reserva">
             <div>
               <strong>{{ reserva.titulo }}</strong>
-              <span>
-                {{ reserva.fecha | date: 'EEEE d MMM y' }}, {{ reserva.horaInicio }}–{{
-                  reserva.horaFin
-                }}
+              <span class="datos">
+                <span
+                  ><app-icono nombre="calendario" [tamano]="18" />
+                  {{ reserva.fecha | date: 'EEEE d MMM y' }}</span
+                >
+                <span
+                  ><app-icono nombre="hora" [tamano]="18" /> {{ reserva.horaInicio }}–{{
+                    reserva.horaFin
+                  }}</span
+                >
               </span>
-              <span class="tenue"
-                >{{ reserva.sala.nombre }} · Sede {{ reserva.sala.sede.nombre }}</span
-              >
+              <span class="datos tenue">
+                <span><app-icono nombre="sala" [tamano]="18" /> {{ reserva.sala.nombre }}</span>
+                <span
+                  ><app-icono nombre="ubicacion" [tamano]="18" /> Sede
+                  {{ reserva.sala.sede.nombre }}</span
+                >
+              </span>
             </div>
 
             @if (periodo() === 'proximas') {
               @if (!reserva.puedeCancelar) {
-                <span class="tenue">Ya no se puede cancelar: faltan menos de 2 horas</span>
+                <span class="ayuda"
+                  ><app-icono nombre="bloqueado" /> Ya no se puede cancelar: faltan menos de 2
+                  horas</span
+                >
               } @else if (porConfirmar() === reserva.id) {
                 <div class="acciones" role="group" aria-label="Confirmar cancelación">
                   <span>¿Cancelar esta reserva?</span>
@@ -68,6 +88,7 @@
                     [id]="'confirmar-' + reserva.id"
                     (click)="cancelar(reserva)"
                   >
+                    <app-icono nombre="cancelarReserva" />
                     {{ cancelando() ? 'Cancelando…' : 'Sí, cancelar' }}
                   </button>
                   <button type="button" [disabled]="cancelando()" (click)="descartar(reserva.id)">
@@ -82,13 +103,14 @@
                   [id]="'cancelar-' + reserva.id"
                   (click)="pedirConfirmacion(reserva.id)"
                 >
-                  Cancelar
+                  <app-icono nombre="cancelarReserva" /> Cancelar
                 </button>
               }
             }
           </li>
         } @empty {
-          <li>
+          <li class="vacio">
+            <app-icono nombre="calendario" [tamano]="28" />
             {{
               periodo() === 'proximas'
                 ? 'No tienes reservas próximas.'

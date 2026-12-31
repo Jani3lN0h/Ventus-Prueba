@@ -90,10 +90,12 @@ Las reglas lanzan una excepción de negocio con código y estado HTTP, y un mane
 - Dos rutas: `/salas` y `/mis-reservas`. La cabecera contiene el selector de usuario, que se recuerda en el navegador.
 - Un interceptor añade `X-Usuario-Id`.
 - Un proxy de desarrollo reenvía `/api` al backend, por lo que no hace falta CORS.
-- Al elegir una franja libre se rellena la hora de inicio del formulario.
+- Al elegir una franja libre se abre el modal de reserva con su horario. Los modales usan el elemento nativo `<dialog>`.
+- El modal incluye su propio selector de organizador, porque la cabecera queda inactiva mientras está abierto.
+- Los iconos son de HugeIcons (paquete gratuito, licencia MIT) y siempre acompañan a un texto.
 - Al cambiar de usuario se recargan sus reservas.
 - Si una consulta nueva sustituye a otra, la respuesta antigua se descarta.
-- Mientras se envía una reserva no se puede cambiar de sala ni de fecha. Si cambia el usuario, el resultado no se muestra al nuevo.
+- Mientras se envía una reserva el modal no se cierra ni permite cambios. Si se cambia de usuario durante una cancelación, el resultado no se muestra al nuevo.
 
 ### Riesgos
 

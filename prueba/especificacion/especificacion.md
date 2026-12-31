@@ -83,7 +83,8 @@ Escrita antes de implementar. Documentos relacionados:
 - **CA08.4** Tras crear una reserva o recibir un solape, la disponibilidad se vuelve a consultar.
 - **CA08.5** Mis reservas alterna entre próximas y pasadas, y permite cancelar con confirmación previa.
 - **CA08.6** Hay estados visibles de carga, de lista vacía y de fallo de conexión.
-- **CA08.7** Al cambiar de un usuario a otro se pide confirmación. Si hay una reserva a medio capturar, se avisa de que se hará a nombre del nuevo usuario y se conserva lo escrito. Si se rechaza, no cambia nada. La primera elección no pide confirmación. *(Añadido tras la primera entrega.)*
+- **CA08.7** Al cambiar de un usuario a otro se pide confirmación. Si se está capturando una reserva, se avisa de que se hará a nombre del nuevo usuario y se conserva lo escrito. Si se rechaza, no cambia nada. La primera elección no pide confirmación. *(Añadido tras la primera entrega.)*
+- **CA08.8** La reserva se captura en un modal con la sala, la fecha, el organizador, el horario y el título, y con los botones Guardar y Cancelar. Se abre desde una franja libre, con su horario ya puesto, o desde «Nueva reserva». Cancelar descarta lo escrito; al guardar, el modal se cierra y la página confirma la reserva. *(Añadido tras la primera entrega.)*
 
 ### No funcionales
 

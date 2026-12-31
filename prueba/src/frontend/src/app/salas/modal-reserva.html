@@ -1,0 +1,103 @@
+<dialog
+  #dialogo
+  class="modal-reserva"
+  aria-labelledby="titulo-modal"
+  (cancel)="enviando() && $event.preventDefault()"
+  (close)="alCerrar()"
+>
+  <form [formGroup]="formulario" (ngSubmit)="enviar()" novalidate>
+    <h2 id="titulo-modal"><app-icono nombre="agregar" [tamano]="24" /> Nueva reserva</h2>
+
+    <ul class="lista resumen">
+      <li><app-icono nombre="sala" /> {{ sala().nombre }}</li>
+      <li><app-icono nombre="ubicacion" /> Sede {{ sala().sede.nombre }}</li>
+      <li><app-icono nombre="personas" /> {{ sala().capacidad }} personas</li>
+      <li><app-icono nombre="calendario" /> {{ fecha() | date: 'EEEE d MMM y' }}</li>
+    </ul>
+
+    <app-selector-usuario
+      class="campo"
+      idCampo="organizador"
+      etiqueta="Organizador"
+      [enReserva]="true"
+      [deshabilitado]="enviando()"
+      [error]="errorOrganizador()"
+    />
+
+    <div class="campos">
+      <div class="campo">
+        <label for="horaInicio"><app-icono nombre="hora" /> Hora de inicio</label>
+        <select
+          id="horaInicio"
+          formControlName="horaInicio"
+          aria-describedby="error-inicio"
+          [attr.aria-invalid]="errorInicio() ? true : null"
+        >
+          <option value="">Elige</option>
+          @for (opcion of horasInicio(); track opcion.hora) {
+            <option [value]="opcion.hora" [disabled]="!opcion.libre">{{ opcion.texto }}</option>
+          }
+        </select>
+        <span id="error-inicio" class="texto-error">{{ errorInicio() }}</span>
+      </div>
+
+      <div class="campo">
+        <label for="horaFin"><app-icono nombre="hora" /> Hora de fin</label>
+        <select
+          id="horaFin"
+          formControlName="horaFin"
+          aria-describedby="error-fin ayuda-fin"
+          [attr.aria-invalid]="errorFin() ? true : null"
+        >
+          <option value="">Elige</option>
+          @for (hora of horasFin; track hora) {
+            <option [value]="hora">{{ hora }}</option>
+          }
+        </select>
+        <span id="error-fin" class="texto-error">{{ errorFin() }}</span>
+        <span id="ayuda-fin" class="tenue">
+          @if (duracion(); as texto) {
+            Duración: {{ texto }}
+          } @else if (!errorFin()) {
+            Máximo 4 horas
+          }
+        </span>
+      </div>
+    </div>
+
+    <div class="campo">
+      <label for="titulo"><app-icono nombre="titulo" /> Título</label>
+      <input
+        id="titulo"
+        type="text"
+        formControlName="titulo"
+        placeholder="Por ejemplo, Planeación semanal"
+        autocomplete="off"
+        autofocus
+        aria-describedby="error-titulo"
+        [attr.aria-invalid]="errorTitulo() ? true : null"
+      />
+      <span id="error-titulo" class="texto-error">{{ errorTitulo() }}</span>
+    </div>
+
+    @if (error(); as fallo) {
+      <div class="aviso aviso-error" role="alert">
+        <app-icono nombre="atencion" />
+        <div>
+          @for (mensaje of fallo.mensajes; track mensaje) {
+            <p>{{ mensaje }}</p>
+          }
+        </div>
+      </div>
+    }
+
+    <div class="acciones">
+      <button type="button" [disabled]="enviando()" (click)="cancelar()">
+        <app-icono nombre="cerrar" /> Cancelar
+      </button>
+      <button type="submit" class="principal" [disabled]="enviando()">
+        <app-icono nombre="guardar" /> {{ enviando() ? 'Guardando…' : 'Guardar' }}
+      </button>
+    </div>
+  </form>
+</dialog>

@@ -12,9 +12,17 @@ export const HORAS = Array.from({ length: (CIERRE - APERTURA) / FRANJA + 1 }, (_
 export const HORAS_INICIO = HORAS.slice(0, -1);
 export const HORAS_FIN = HORAS.slice(1);
 
-export function aMinutos(hora: string): number {
+function aMinutos(hora: string): number {
   const [horas, minutos] = hora.split(':').map(Number);
   return horas * 60 + minutos;
+}
+
+/** Por ejemplo, `1 h 30 min`. */
+export function describirDuracion(inicio: string, fin: string): string {
+  const total = aMinutos(fin) - aMinutos(inicio);
+  const horas = Math.floor(total / 60);
+  const minutos = total % 60;
+  return [horas && `${horas} h`, minutos && `${minutos} min`].filter(Boolean).join(' ');
 }
 
 function aHora(minutos: number): string {

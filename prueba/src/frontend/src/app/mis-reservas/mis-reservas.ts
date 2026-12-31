@@ -4,12 +4,13 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Api } from '../nucleo/api';
 import { interpretarError } from '../nucleo/errores';
 import { trasPintar } from '../nucleo/foco';
+import { Icono } from '../nucleo/icono';
 import { Periodo, Reserva } from '../nucleo/modelos';
 import { UsuarioActual } from '../nucleo/usuario-actual';
 
 @Component({
   selector: 'app-mis-reservas',
-  imports: [DatePipe],
+  imports: [DatePipe, Icono],
   templateUrl: './mis-reservas.html',
 })
 export class MisReservas {

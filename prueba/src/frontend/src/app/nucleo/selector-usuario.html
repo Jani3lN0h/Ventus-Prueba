@@ -1,0 +1,68 @@
+<label [for]="idCampo()"><app-icono nombre="usuario" /> {{ etiqueta() }}</label>
+@if (usuarios.hasValue()) {
+  <select
+    [id]="idCampo()"
+    [disabled]="deshabilitado()"
+    [attr.aria-describedby]="'error-' + idCampo()"
+    [attr.aria-invalid]="error() ? true : null"
+    #selector
+    (change)="solicitarCambio(selector)"
+  >
+    <option value="" [selected]="!usuario()">Elige un usuario</option>
+    @for (opcion of usuarios.value(); track opcion.id) {
+      <option [value]="opcion.id" [selected]="opcion.id === usuario()?.id">
+        {{ opcion.nombre }}
+      </option>
+    }
+  </select>
+} @else if (usuarios.error()) {
+  <button [id]="idCampo()" type="button" (click)="usuarios.reload()">
+    <app-icono nombre="reintentar" /> Reintentar carga
+  </button>
+} @else {
+  <span role="status">Cargando…</span>
+}
+<span [id]="'error-' + idCampo()" class="texto-error">{{ error() }}</span>
+
+<dialog
+  #dialogo
+  [attr.aria-labelledby]="'titulo-cambio-' + idCampo()"
+  [attr.aria-describedby]="'detalle-cambio-' + idCampo()"
+>
+  <h2 [id]="'titulo-cambio-' + idCampo()"><app-icono nombre="usuario" /> ¿Cambiar de usuario?</h2>
+  <div [id]="'detalle-cambio-' + idCampo()">
+    @if (nuevoUsuario(); as nuevo) {
+      <p>
+        Vas a cambiar de <strong>{{ usuario()?.nombre }}</strong> a
+        <strong>{{ nuevo.nombre }}</strong>.
+      </p>
+      @if (enReserva()) {
+        <div class="aviso aviso-atencion">
+          <app-icono nombre="atencion" />
+          <p>
+            Estás capturando una reserva. Conservarás lo que escribiste, pero la reserva se hará a
+            nombre de <strong>{{ nuevo.nombre }}</strong>.
+          </p>
+        </div>
+      }
+    } @else {
+      <p>
+        Dejarás de usar la aplicación como <strong>{{ usuario()?.nombre }}</strong>.
+      </p>
+      @if (enReserva()) {
+        <div class="aviso aviso-atencion">
+          <app-icono nombre="atencion" />
+          <p>No podrás guardar la reserva hasta que elijas otro usuario, y se hará a su nombre.</p>
+        </div>
+      }
+    }
+  </div>
+  <div class="acciones">
+    <button type="button" (click)="dialogo.close()">
+      <app-icono nombre="cerrar" /> No cambiar
+    </button>
+    <button type="button" class="principal" (click)="confirmarCambio()">
+      <app-icono nombre="usuario" /> Cambiar usuario
+    </button>
+  </div>
+</dialog>

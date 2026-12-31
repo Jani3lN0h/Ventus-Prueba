@@ -39,6 +39,7 @@ describe('MisReservas', () => {
 
   it('cancela solo después de confirmar y recarga la lista', async () => {
     await responder('proximas', [RESERVA]);
+    expect(raiz.textContent.split('Centro 01')).toHaveLength(2);
     pulsar('Cancelar');
     http.expectNone('/api/reservas/7/cancelacion');
 

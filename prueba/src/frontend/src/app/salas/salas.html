@@ -1,9 +1,9 @@
 <div class="columnas">
   <section aria-labelledby="titulo-salas">
-    <h2 id="titulo-salas">Salas</h2>
+    <h2 id="titulo-salas"><app-icono nombre="sala" [tamano]="24" /> Salas</h2>
     <div class="campos">
       <div class="campo">
-        <label for="sede">Sede</label>
+        <label for="sede"><app-icono nombre="sede" /> Sede</label>
         <select id="sede" #sede (change)="cambiarSede(sede.value)">
           <option value="">Todas</option>
           @if (sedes.hasValue()) {
@@ -14,7 +14,7 @@
         </select>
       </div>
       <div class="campo">
-        <label for="capacidad">Capacidad mínima</label>
+        <label for="capacidad"><app-icono nombre="personas" /> Capacidad mínima</label>
         <input
           id="capacidad"
           type="text"
@@ -34,15 +34,21 @@
 
     @if (sedes.error() && !salas.error()) {
       <div class="aviso aviso-error" role="alert">
+        <app-icono nombre="atencion" />
         <p>No se pudieron cargar las sedes para el filtro.</p>
-        <button type="button" (click)="sedes.reload()">Reintentar</button>
+        <button type="button" (click)="sedes.reload()">
+          <app-icono nombre="reintentar" /> Reintentar
+        </button>
       </div>
     }
 
     @if (salas.error(); as fallo) {
       <div class="aviso aviso-error" role="alert">
+        <app-icono nombre="atencion" />
         <p>{{ interpretarError(fallo).mensajes[0] }}</p>
-        <button type="button" (click)="salas.reload(); sedes.reload()">Reintentar</button>
+        <button type="button" (click)="salas.reload(); sedes.reload()">
+          <app-icono nombre="reintentar" /> Reintentar
+        </button>
       </div>
     } @else if (salas.isLoading()) {
       <p role="status">Cargando salas…</p>
@@ -54,16 +60,35 @@
               type="button"
               class="tarjeta"
               [attr.aria-pressed]="opcion.id === sala()?.id"
-              [disabled]="enviando()"
               (click)="elegirSala(opcion)"
             >
               <strong>{{ opcion.nombre }}</strong>
-              <span>Sede {{ opcion.sede.nombre }} · {{ opcion.capacidad }} personas</span>
-              <span class="tenue">{{ opcion.equipamiento.join(', ') || 'Sin equipamiento' }}</span>
+              <span class="datos">
+                <span
+                  ><app-icono nombre="ubicacion" [tamano]="18" /> Sede
+                  {{ opcion.sede.nombre }}</span
+                >
+                <span
+                  ><app-icono nombre="personas" [tamano]="18" />
+                  {{ opcion.capacidad }} personas</span
+                >
+              </span>
+              <span class="datos tenue">
+                @for (equipo of opcion.equipamiento; track equipo) {
+                  <span
+                    ><app-icono [nombre]="iconoEquipamiento(equipo)" [tamano]="18" />
+                    {{ equipo }}</span
+                  >
+                } @empty {
+                  <span>Sin equipamiento</span>
+                }
+              </span>
             </button>
           </li>
         } @empty {
-          <li>Ninguna sala cumple los filtros.</li>
+          <li class="vacio">
+            <app-icono nombre="informacion" [tamano]="28" /> Ninguna sala cumple los filtros.
+          </li>
         }
       </ul>
     }
@@ -71,15 +96,38 @@
 
   <section aria-labelledby="titulo-disponibilidad">
     @if (sala(); as elegida) {
-      <h2 id="titulo-disponibilidad">Disponibilidad de {{ elegida.nombre }}</h2>
+      <div class="titulo-con-accion">
+        <h2 id="titulo-disponibilidad">
+          <app-icono nombre="calendario" [tamano]="24" /> Disponibilidad de {{ elegida.nombre }}
+        </h2>
+        <button
+          type="button"
+          class="principal"
+          [disabled]="!hayFranjasLibres()"
+          (click)="abrirCaptura(null)"
+        >
+          <app-icono nombre="agregar" /> Nueva reserva
+        </button>
+      </div>
+
+      @if (reservaCreada(); as reserva) {
+        <div id="reserva-creada" class="aviso aviso-exito" role="status" tabindex="-1">
+          <app-icono nombre="exito" />
+          <p>
+            Reserva creada: {{ reserva.titulo }}, {{ reserva.fecha | date: 'd MMM y' }} de
+            {{ reserva.horaInicio }} a {{ reserva.horaFin }}, a nombre de
+            {{ reserva.organizador.nombre }}.
+          </p>
+        </div>
+      }
+
       <div class="campo">
-        <label for="fecha">Fecha</label>
+        <label for="fecha"><app-icono nombre="calendario" /> Fecha</label>
         <input
           id="fecha"
           type="date"
           [min]="hoy"
           [value]="fecha()"
-          [disabled]="enviando()"
           #campoFecha
           (change)="fecha.set(campoFecha.value)"
         />
@@ -89,11 +137,21 @@
         <p class="texto-error">Elige una fecha.</p>
       } @else if (disponibilidad.error()) {
         <div class="aviso aviso-error" role="alert">
+          <app-icono nombre="atencion" />
           <p>{{ interpretarError(disponibilidad.error()).mensajes[0] }}</p>
-          <button type="button" (click)="disponibilidad.reload()">Reintentar</button>
+          <button type="button" (click)="disponibilidad.reload()">
+            <app-icono nombre="reintentar" /> Reintentar
+          </button>
         </div>
       } @else if (disponibilidad.hasValue()) {
-        <p class="tenue">Elige una franja libre para usarla como inicio.</p>
+        <p class="ayuda">
+          <app-icono nombre="informacion" />
+          {{
+            hayFranjasLibres()
+              ? 'Pulsa una franja libre para reservar desde esa hora.'
+              : 'No quedan franjas libres este día. Prueba con otra fecha u otra sala.'
+          }}
+        </p>
         <ul class="lista franjas">
           @for (franja of disponibilidad.value().franjas; track franja.horaInicio) {
             <li>
@@ -101,11 +159,15 @@
                 type="button"
                 class="franja"
                 [class.ocupada]="franja.estado === 'Ocupada'"
-                [disabled]="franja.estado !== 'Libre' || enviando()"
-                (click)="usarFranja(franja)"
+                [class.libre]="franja.estado === 'Libre'"
+                [disabled]="franja.estado !== 'Libre'"
+                (click)="abrirCaptura(franja)"
               >
                 {{ franja.horaInicio }}–{{ franja.horaFin }}
-                <small>{{ franja.estado }}</small>
+                <small
+                  ><app-icono [nombre]="iconosFranja[franja.estado]" [tamano]="16" />
+                  {{ franja.estado }}</small
+                >
               </button>
             </li>
           }
@@ -114,18 +176,44 @@
         <p role="status">Consultando disponibilidad…</p>
       }
 
-      @if (fecha()) {
-        <app-formulario-reserva
+      @if (captura(); as actual) {
+        <app-modal-reserva
           [sala]="elegida"
           [fecha]="fecha()"
           [franjas]="disponibilidad.hasValue() ? disponibilidad.value().franjas : []"
-          (creada)="disponibilidad.reload()"
+          [franjaInicial]="actual.franja"
+          (creada)="alCrear($event)"
           (solapada)="disponibilidad.reload()"
+          (cerrada)="captura.set(null)"
         />
       }
     } @else {
-      <h2 id="titulo-disponibilidad">Disponibilidad</h2>
-      <p>Elige una sala para ver sus franjas y reservar.</p>
+      <h2 id="titulo-disponibilidad">
+        <app-icono nombre="calendario" [tamano]="24" /> Cómo reservar
+      </h2>
+      <ol class="lista pasos">
+        <li>
+          <app-icono nombre="sala" [tamano]="28" />
+          <div>
+            <strong>1. Elige una sala</strong
+            ><span class="tenue">Filtra por sede o capacidad si lo necesitas.</span>
+          </div>
+        </li>
+        <li>
+          <app-icono nombre="calendario" [tamano]="28" />
+          <div>
+            <strong>2. Elige la fecha</strong
+            ><span class="tenue">Verás qué franjas están libres.</span>
+          </div>
+        </li>
+        <li>
+          <app-icono nombre="hora" [tamano]="28" />
+          <div>
+            <strong>3. Pulsa una franja libre</strong
+            ><span class="tenue">Completa los datos y guarda la reserva.</span>
+          </div>
+        </li>
+      </ol>
     }
   </section>
 </div>

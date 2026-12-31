@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Disponibilidad } from '../nucleo/modelos';
-import { ANA, problema, RESERVA, SALA } from '../nucleo/pruebas';
+import { ANA, problema, RESERVA, SALA, simularDialogos } from '../nucleo/pruebas';
 import { UsuarioActual } from '../nucleo/usuario-actual';
 import { Salas } from './salas';
 
@@ -13,6 +13,7 @@ describe('Salas', () => {
 
   beforeEach(async () => {
     localStorage.clear();
+    simularDialogos();
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
@@ -50,33 +51,34 @@ describe('Salas', () => {
   it.each([
     ['crear', () => [RESERVA] as const],
     ['un solape', () => problema(409, 'RESERVA_SOLAPADA', 'Ocupada.')],
-  ])(
-    'vuelve a consultar la disponibilidad tras %s y bloquea el cambio de sala al enviar',
-    async (_, respuesta) => {
-      TestBed.inject(UsuarioActual).elegir(ANA);
-      const sala = raiz.querySelector<HTMLButtonElement>('.lista-salas button')!;
-      sala.click();
-      fixture.detectChanges();
-      const esDisponibilidad = (p: { url: string }) => p.url === '/api/salas/1/disponibilidad';
-      const franjas = [{ horaInicio: '10:00', horaFin: '10:30', estado: 'Libre' }];
-      http.expectOne(esDisponibilidad).flush({ salaId: 1, fecha: '2027-03-16', franjas });
-      await fixture.whenStable();
-      raiz.querySelector<HTMLButtonElement>('.franja')!.click();
-      const titulo = raiz.querySelector<HTMLInputElement>('#titulo')!;
-      titulo.value = 'Planeación';
-      titulo.dispatchEvent(new Event('input'));
-      raiz.querySelector('form')!.dispatchEvent(new Event('submit'));
-      fixture.detectChanges();
-      expect(sala.disabled).toBe(true);
+  ])('vuelve a consultar la disponibilidad tras %s', async (_, respuesta) => {
+    TestBed.inject(UsuarioActual).elegir(ANA);
+    const sala = raiz.querySelector<HTMLButtonElement>('.lista-salas button')!;
+    sala.click();
+    fixture.detectChanges();
+    const esDisponibilidad = (p: { url: string }) => p.url === '/api/salas/1/disponibilidad';
+    const franjas = [{ horaInicio: '10:00', horaFin: '10:30', estado: 'Libre' }];
+    http.expectOne(esDisponibilidad).flush({ salaId: 1, fecha: '2027-03-16', franjas });
+    await fixture.whenStable();
+    raiz.querySelector<HTMLButtonElement>('.franja')!.click();
+    fixture.detectChanges();
+    http.expectOne('/api/usuarios').flush([ANA]);
+    await fixture.whenStable();
+    const titulo = raiz.querySelector<HTMLInputElement>('#titulo')!;
+    titulo.value = 'Planeación';
+    titulo.dispatchEvent(new Event('input'));
+    raiz.querySelector('form')!.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
 
-      const [cuerpo, opciones] = respuesta();
-      http.expectOne('/api/reservas').flush(cuerpo, opciones);
-      fixture.detectChanges();
+    const [cuerpo, opciones] = respuesta();
+    http.expectOne('/api/reservas').flush(cuerpo, opciones);
+    fixture.detectChanges();
 
-      http.expectOne(esDisponibilidad);
-      expect(sala.disabled).toBe(false);
-    },
-  );
+    http.expectOne(esDisponibilidad);
+    const creada = cuerpo === RESERVA;
+    expect(!!raiz.querySelector('app-modal-reserva')).toBe(!creada);
+    expect(raiz.textContent.includes('Reserva creada')).toBe(creada);
+  });
 
   it('avisa si fallan solo las sedes y permite reintentar', async () => {
     const otra = TestBed.createComponent(Salas);
@@ -99,7 +101,7 @@ describe('Salas', () => {
     http.expectNone((peticion) => peticion.url === '/api/salas');
   });
 
-  it('muestra las franjas y usa la elegida en el formulario', async () => {
+  it('muestra las franjas y abre el modal con la elegida', async () => {
     raiz.querySelector<HTMLButtonElement>('.lista-salas button')!.click();
     fixture.detectChanges();
     const respuesta: Disponibilidad = {
@@ -116,7 +118,10 @@ describe('Salas', () => {
     const [ocupada, libre] = raiz.querySelectorAll<HTMLButtonElement>('.franja');
     expect(ocupada.disabled).toBe(true);
     expect(ocupada.textContent).toContain('Ocupada');
+    expect(raiz.querySelector('app-modal-reserva')).toBeNull();
     libre.click();
+    fixture.detectChanges();
+    http.expectOne('/api/usuarios').flush([ANA]);
     await fixture.whenStable();
 
     expect(raiz.querySelector<HTMLSelectElement>('#horaInicio')!.value).toBe('10:30');

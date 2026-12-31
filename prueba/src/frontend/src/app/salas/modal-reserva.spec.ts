@@ -1,25 +1,32 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { BorradorReserva } from '../nucleo/borrador-reserva';
-import { ANA, BRUNO, problema, RESERVA, SALA } from '../nucleo/pruebas';
+import { ANA, BRUNO, problema, RESERVA, SALA, simularDialogos } from '../nucleo/pruebas';
 import { UsuarioActual } from '../nucleo/usuario-actual';
-import { FormularioReserva } from './formulario-reserva';
+import { ModalReserva } from './modal-reserva';
 
-describe('FormularioReserva', () => {
-  let fixture: ComponentFixture<FormularioReserva>;
+describe('ModalReserva', () => {
+  let fixture: ComponentFixture<ModalReserva>;
   let http: HttpTestingController;
 
   beforeEach(async () => {
     localStorage.clear();
+    simularDialogos();
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
     TestBed.inject(UsuarioActual).elegir(ANA);
     http = TestBed.inject(HttpTestingController);
-    fixture = TestBed.createComponent(FormularioReserva);
+    fixture = TestBed.createComponent(ModalReserva);
     fixture.componentRef.setInput('sala', SALA);
     fixture.componentRef.setInput('fecha', '2027-03-16');
+    fixture.componentRef.setInput('franjaInicial', {
+      horaInicio: '09:00',
+      horaFin: '09:30',
+      estado: 'Libre',
+    });
+    fixture.detectChanges();
+    http.expectOne('/api/usuarios').flush([ANA, BRUNO]);
     await fixture.whenStable();
   });
 
@@ -62,35 +69,6 @@ describe('FormularioReserva', () => {
     http.expectNone('/api/reservas');
   });
 
-  it('envía la reserva, avisa y limpia el formulario', async () => {
-    const creada = vi.fn();
-    fixture.componentInstance.creada.subscribe(creada);
-    await rellenar('10:00', '14:00', '  Planeación ');
-    await enviar();
-    await enviar(); // Un doble clic no debe duplicar la petición.
-
-    const peticion = http.expectOne('/api/reservas');
-    expect(peticion.request.body).toEqual({
-      salaId: 1,
-      fecha: '2027-03-16',
-      horaInicio: '10:00',
-      horaFin: '14:00',
-      titulo: 'Planeación',
-    });
-    peticion.flush(RESERVA);
-    await fixture.whenStable();
-
-    expect(creada).toHaveBeenCalled();
-    expect(elemento<HTMLInputElement>('#titulo').value).toBe('');
-    expect(texto()).toContain('Reserva creada');
-
-    await rellenar('10:00', '11:00', 'Otra');
-    await enviar();
-    http.expectOne('/api/reservas').flush(...problema(409, 'RESERVA_SOLAPADA', 'Ocupada.'));
-    await fixture.whenStable();
-    expect(texto()).not.toContain('Reserva creada');
-  });
-
   it('muestra el error del backend, conserva los datos y avisa del solape', async () => {
     const solapada = vi.fn();
     fixture.componentInstance.solapada.subscribe(solapada);
@@ -105,35 +83,6 @@ describe('FormularioReserva', () => {
     expect(elemento<HTMLInputElement>('#titulo').value).toBe('Planeación');
     expect(elemento<HTMLSelectElement>('#horaInicio').value).toBe('10:00');
     expect(solapada).toHaveBeenCalled();
-  });
-
-  it('informa de que hay un borrador solo mientras se captura', async () => {
-    const pendiente = TestBed.inject(BorradorReserva).pendiente;
-    expect(pendiente()).toBe(false);
-    await rellenar('', '', 'Planeación');
-    expect(pendiente()).toBe(true);
-
-    await rellenar('10:00', '11:00', 'Planeación');
-    await enviar();
-    expect(pendiente()).toBe(false);
-    http.expectOne('/api/reservas').flush(...problema(409, 'RESERVA_SOLAPADA', 'Ocupada.'));
-    expect(pendiente()).toBe(true);
-
-    fixture.destroy();
-    expect(pendiente()).toBe(false);
-  });
-
-  it('no aplica una respuesta tardía al usuario nuevo', async () => {
-    await rellenar('10:00', '11:00', 'Planeación');
-    await enviar();
-    expect(elemento<HTMLInputElement>('#titulo').disabled).toBe(true);
-    TestBed.inject(UsuarioActual).elegir(BRUNO);
-    http.expectOne('/api/reservas').flush(RESERVA);
-    await fixture.whenStable();
-
-    expect(texto()).not.toContain('Reserva creada');
-    expect(elemento<HTMLInputElement>('#titulo').value).toBe('Planeación');
-    expect(elemento<HTMLInputElement>('#titulo').disabled).toBe(false);
   });
 
   it('una respuesta posterior a salir de la pantalla no provoca errores', async () => {
@@ -158,20 +107,90 @@ describe('FormularioReserva', () => {
     http.expectNone('/api/reservas');
   });
 
-  it('no permite reservar sin usuario', async () => {
-    TestBed.inject(UsuarioActual).elegir(null);
-    await fixture.whenStable();
-
-    expect(elemento<HTMLButtonElement>('button[type=submit]').disabled).toBe(true);
-    expect(texto()).toContain('elige un usuario');
+  it('se abre con la sala, el organizador y el horario de la franja elegida', () => {
+    expect(elemento<HTMLDialogElement>('.modal-reserva').open).toBe(true);
+    expect(texto()).toContain('Centro 01');
+    expect(elemento<HTMLSelectElement>('#organizador').value).toBe('1');
+    expect(elemento<HTMLSelectElement>('#horaInicio').value).toBe('09:00');
+    expect(elemento<HTMLSelectElement>('#horaFin').value).toBe('09:30');
+    expect(texto()).toContain('Duración: 30 min');
   });
 
-  it('al cambiar de fecha borra las horas y conserva el título', async () => {
+  it('guarda una sola vez, avisa y se cierra', async () => {
+    const creada = vi.fn();
+    const cerrada = vi.fn();
+    fixture.componentInstance.creada.subscribe(creada);
+    fixture.componentInstance.cerrada.subscribe(cerrada);
+    await rellenar('10:00', '14:00', '  Planeación ');
+    await enviar();
+    await enviar(); // Un doble clic no debe duplicar la petición.
+
+    const peticion = http.expectOne('/api/reservas');
+    expect(peticion.request.body).toEqual({
+      salaId: 1,
+      fecha: '2027-03-16',
+      horaInicio: '10:00',
+      horaFin: '14:00',
+      titulo: 'Planeación',
+    });
+    expect(elemento<HTMLSelectElement>('#organizador').disabled).toBe(true);
+    peticion.flush(RESERVA);
+
+    expect(creada).toHaveBeenCalledWith(RESERVA);
+    expect(cerrada).toHaveBeenCalledOnce();
+  });
+
+  it('cancelar cierra sin guardar', async () => {
+    const cerrada = vi.fn();
+    fixture.componentInstance.cerrada.subscribe(cerrada);
     await rellenar('10:00', '11:00', 'Planeación');
-    fixture.componentRef.setInput('fecha', '2027-03-17');
+    [...fixture.nativeElement.querySelectorAll('.modal-reserva > form > .acciones button')]
+      .find((b) => b.textContent.trim() === 'Cancelar')
+      .click();
+
+    expect(cerrada).toHaveBeenCalledOnce();
+    http.expectNone('/api/reservas');
+  });
+
+  it('no se cierra mientras espera la respuesta', async () => {
+    const cerrada = vi.fn();
+    fixture.componentInstance.cerrada.subscribe(cerrada);
+    await rellenar('10:00', '11:00', 'Planeación');
+    await enviar();
+    const modal = elemento<HTMLDialogElement>('.modal-reserva');
+    modal.close();
+
+    expect(modal.open).toBe(true);
+    expect(cerrada).not.toHaveBeenCalled();
+    http.expectOne('/api/reservas').flush(RESERVA);
+  });
+
+  it('exige un organizador', async () => {
+    TestBed.inject(UsuarioActual).elegir(null);
+    await rellenar('10:00', '11:00', 'Planeación');
+    await enviar();
+
+    expect(texto()).toContain('Elige quién organiza la reserva.');
+    http.expectNone('/api/reservas');
+  });
+
+  it('cambiar el organizador conserva lo escrito', async () => {
+    await rellenar('10:00', '11:00', 'Planeación');
+    TestBed.inject(UsuarioActual).elegir(BRUNO);
     await fixture.whenStable();
 
-    expect(elemento<HTMLSelectElement>('#horaInicio').value).toBe('');
+    expect(elemento<HTMLSelectElement>('#organizador').value).toBe('2');
     expect(elemento<HTMLInputElement>('#titulo').value).toBe('Planeación');
+  });
+
+  it('no ofrece como inicio las franjas que no están libres', async () => {
+    fixture.componentRef.setInput('franjas', [
+      { horaInicio: '08:00', horaFin: '08:30', estado: 'Ocupada' },
+    ]);
+    await fixture.whenStable();
+
+    const opcion = elemento<HTMLOptionElement>('#horaInicio option[value="08:00"]');
+    expect(opcion.disabled).toBe(true);
+    expect(opcion.textContent).toContain('ocupada');
   });
 });

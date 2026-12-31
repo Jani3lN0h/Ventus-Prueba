@@ -56,8 +56,8 @@ La especificación se escribió antes que el código y está en [`prueba/especif
 |---|---|---|
 | Zona horaria `America/Bogota` por defecto | Era una suposición sin base en el enunciado | Se cambió a la de México antes de programar |
 | Contrato sin código de error para rutas inexistentes | La arquitectura pedía un formato uniforme para todos los errores | Se añadió `RUTA_NO_ENCONTRADA` |
-| Aviso «Reserva creada» gestionado por la página | Seguía visible junto al error del siguiente intento; se detectó en el navegador | El formulario gestiona sus avisos, con una prueba que lo cubre |
-| Respuestas aplicadas sin comprobar el contexto | Si se cambiaba de sala o de usuario durante el envío, el aviso aparecía donde no correspondía y se borraba lo escrito | La sala y la fecha se bloquean durante el envío y el resultado no se muestra a otro usuario |
+| Aviso «Reserva creada» gestionado por la página | Seguía visible junto al error del siguiente intento; se detectó en el navegador | El aviso desaparece al empezar otra captura o al cambiar de sala, fecha o usuario |
+| Respuestas aplicadas sin comprobar el contexto | Si se cambiaba de sala o de usuario durante el envío, el aviso aparecía donde no correspondía y se borraba lo escrito | Los datos se bloquean durante el envío y el resultado no se muestra a otro usuario |
 | Prueba de cancelaciones simultáneas | Seguía en verde al quitar el bloqueo, porque las peticiones no coincidían en el tiempo | Las conexiones se abren antes, y se comprobó que ahora falla sin el bloqueo |
 | Validación del formulario y de la API | Se podían enviar horas pasadas y títulos invisibles; el cuerpo vacío respondía en inglés; se aceptaba `salaId` como texto | Reglas añadidas con sus pruebas |
 | Interfaz | En móvil el panel quedaba oculto bajo la lista; se perdía el foco; el fallo al cargar sedes no se avisaba; un título largo desbordaba | Desplazamiento al panel, gestión del foco, aviso con reintento y ajuste del texto |

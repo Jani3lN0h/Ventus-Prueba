@@ -31,9 +31,26 @@ body {
 
 h1,
 h2,
-h3,
 p {
   margin: 0 0 0.75rem;
+}
+
+h1,
+h2,
+label,
+.cabecera a,
+.ayuda,
+.datos > span,
+.resumen li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+app-icono,
+app-icono hugeicons-icon {
+  display: inline-flex;
+  flex-shrink: 0;
 }
 
 h1 {
@@ -43,10 +60,6 @@ h1 {
 
 h2 {
   font-size: 1.25rem;
-}
-
-h3 {
-  font-size: 1.1rem;
 }
 
 main {
@@ -68,6 +81,10 @@ select {
 }
 
 button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
   cursor: pointer;
 }
 
@@ -93,6 +110,7 @@ button[aria-pressed='true'] {
 
 .principal:not(:disabled) {
   color: #ffffff;
+  border-color: var(--acento);
   background: var(--acento);
 }
 
@@ -142,6 +160,68 @@ dialog {
   border-radius: 0.5rem;
 }
 
+.modal-reserva {
+  width: min(36rem, calc(100vw - 2rem));
+}
+
+.lista.resumen {
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  margin-bottom: 1rem;
+  padding: 0.75rem;
+  border-radius: 0.375rem;
+  background: var(--acento-suave);
+}
+
+.ayuda {
+  color: var(--tenue);
+}
+
+.titulo-con-accion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.titulo-con-accion h2 {
+  margin: 0;
+}
+
+.pasos li {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--borde);
+  border-radius: 0.5rem;
+  background: var(--superficie);
+}
+
+.pasos app-icono {
+  padding: 0.6rem;
+  color: var(--acento);
+  border-radius: 50%;
+  background: var(--acento-suave);
+}
+
+.pasos span {
+  display: block;
+}
+
+.vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 2rem 1rem;
+  color: var(--tenue);
+  text-align: center;
+  border: 1px dashed var(--borde);
+  border-radius: 0.5rem;
+}
+
 dialog::backdrop {
   background: rgb(29 39 51 / 50%);
 }
@@ -169,6 +249,7 @@ dialog .acciones {
 }
 
 .campo label {
+  margin-bottom: 0.25rem;
   font-weight: 600;
 }
 
@@ -182,16 +263,25 @@ dialog .acciones {
 
 .tarjeta {
   width: 100%;
-  padding: 0.75rem;
+  padding: 0.75rem 1rem;
   text-align: left;
   border: 1px solid var(--borde);
-  border-radius: 0.375rem;
+  border-radius: 0.5rem;
 }
 
-.tarjeta strong,
-.tarjeta span {
-  display: block;
+.lista-salas .tarjeta {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.tarjeta strong {
   overflow-wrap: anywhere;
+}
+
+.datos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
 }
 
 .reserva {
@@ -228,8 +318,23 @@ dialog .acciones {
   width: 100%;
 }
 
+.franja {
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
 .franja small {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.franja.libre small {
+  color: var(--exito);
+}
+
+.franja.libre:hover {
+  background: var(--acento-suave);
 }
 
 .franja.ocupada {
@@ -242,6 +347,9 @@ dialog .acciones {
 }
 
 .aviso {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   overflow-wrap: anywhere;
   margin-bottom: 0.75rem;
   padding: 0.75rem;
@@ -252,8 +360,9 @@ dialog .acciones {
   margin: 0;
 }
 
-.aviso button {
-  margin-top: 0.5rem;
+.aviso > p,
+.aviso > div {
+  flex: 1 1 12rem;
 }
 
 .aviso-error {
@@ -264,10 +373,6 @@ dialog .acciones {
 .aviso-atencion {
   color: var(--atencion);
   background: var(--atencion-suave);
-}
-
-dialog .aviso {
-  margin-bottom: 0.75rem;
 }
 
 .aviso-exito {

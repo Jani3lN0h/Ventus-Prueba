@@ -23,6 +23,17 @@ export const RESERVA: Reserva = {
   puedeCancelar: true,
 };
 
+/** jsdom no implementa los diálogos modales; se simula lo que usan los componentes. */
+export function simularDialogos(): void {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+    this.dispatchEvent(new Event('close'));
+  };
+}
+
 export function problema(status: number, codigo: string, detail: string, errores?: object) {
   return [
     { title: 'Error', status, detail, codigo, errores },

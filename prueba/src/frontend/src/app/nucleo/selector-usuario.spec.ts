@@ -1,35 +1,33 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { App } from './app';
-import { BorradorReserva } from './nucleo/borrador-reserva';
-import { Usuario } from './nucleo/modelos';
-import { ANA, BRUNO } from './nucleo/pruebas';
-import { UsuarioActual } from './nucleo/usuario-actual';
+import { Usuario } from './modelos';
+import { ANA, BRUNO, simularDialogos } from './pruebas';
+import { SelectorUsuario } from './selector-usuario';
+import { UsuarioActual } from './usuario-actual';
 
-describe('Cambio de usuario', () => {
-  let fixture: ComponentFixture<App>;
+describe('SelectorUsuario', () => {
+  let fixture: ComponentFixture<SelectorUsuario>;
   let raiz: HTMLElement;
   let selector: HTMLSelectElement;
   let dialogo: HTMLDialogElement;
 
   async function preparar(usuario: Usuario | null) {
     localStorage.clear();
+    simularDialogos();
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
     });
     TestBed.inject(UsuarioActual).elegir(usuario);
-    fixture = TestBed.createComponent(App);
+    fixture = TestBed.createComponent(SelectorUsuario);
+    fixture.componentRef.setInput('idCampo', 'usuario');
+    fixture.componentRef.setInput('etiqueta', 'Usuario');
     raiz = fixture.nativeElement;
     fixture.detectChanges();
     TestBed.inject(HttpTestingController).expectOne('/api/usuarios').flush([ANA, BRUNO]);
     await fixture.whenStable();
     selector = raiz.querySelector('#usuario')!;
     dialogo = raiz.querySelector('dialog')!;
-    // jsdom no implementa los diálogos modales.
-    dialogo.showModal = () => (dialogo.open = true);
-    dialogo.close = () => (dialogo.open = false);
   }
 
   async function elegir(valor: string) {
@@ -59,7 +57,7 @@ describe('Cambio de usuario', () => {
 
     expect(dialogo.open).toBe(true);
     expect(dialogo.textContent).toMatch(/de\s+Ana Ejemplo\s+a\s+Bruno Prueba/);
-    expect(dialogo.textContent).not.toContain('reserva sin terminar');
+    expect(dialogo.textContent).not.toContain('capturando una reserva');
     expect(actual()).toEqual(ANA);
 
     await pulsar('Cambiar usuario');
@@ -77,9 +75,9 @@ describe('Cambio de usuario', () => {
     expect(selector.value).toBe('1');
   });
 
-  it('con una reserva sin terminar indica a nombre de quién se hará', async () => {
+  it('mientras se captura una reserva indica a nombre de quién se hará', async () => {
     await preparar(ANA);
-    TestBed.inject(BorradorReserva).pendiente.set(true);
+    fixture.componentRef.setInput('enReserva', true);
     await elegir('2');
 
     expect(dialogo.textContent).toMatch(/la reserva se hará a\s+nombre de\s+Bruno Prueba/);

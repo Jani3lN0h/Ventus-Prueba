@@ -1,48 +1,72 @@
 import { DatePipe } from '@angular/common';
 import {
+  afterNextRender,
   Component,
+  computed,
   DestroyRef,
-  effect,
   ElementRef,
   inject,
   input,
+  OnInit,
   output,
   signal,
-  untracked,
+  viewChild,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Api } from '../nucleo/api';
-import { BorradorReserva } from '../nucleo/borrador-reserva';
 import { ErrorApi, interpretarError } from '../nucleo/errores';
-import { Franja, Reserva, Sala, Usuario } from '../nucleo/modelos';
+import { Icono } from '../nucleo/icono';
+import { Franja, Reserva, Sala } from '../nucleo/modelos';
+import { SelectorUsuario } from '../nucleo/selector-usuario';
 import { UsuarioActual } from '../nucleo/usuario-actual';
-import { aMinutos, HORAS_FIN, HORAS_INICIO, validarHorario, validarTitulo } from './horario';
+import {
+  describirDuracion,
+  HORAS_FIN,
+  HORAS_INICIO,
+  validarHorario,
+  validarTitulo,
+} from './horario';
 
+/** Captura una reserva. Se abre al crearse y avisa con `cerrada` cuando se puede quitar. */
 @Component({
-  selector: 'app-formulario-reserva',
-  imports: [DatePipe, ReactiveFormsModule],
-  templateUrl: './formulario-reserva.html',
+  selector: 'app-modal-reserva',
+  imports: [DatePipe, Icono, ReactiveFormsModule, SelectorUsuario],
+  templateUrl: './modal-reserva.html',
 })
-export class FormularioReserva {
+export class ModalReserva implements OnInit {
   readonly sala = input.required<Sala>();
   readonly fecha = input.required<string>();
-
   readonly franjas = input<Franja[]>([]);
+  /** Franja con la que se rellena el horario al abrir. */
+  readonly franjaInicial = input<Franja | null>(null);
 
-  readonly creada = output<void>();
+  readonly creada = output<Reserva>();
   readonly solapada = output<void>();
+  readonly cerrada = output<void>();
 
   private readonly api = inject(Api);
-  private readonly borrador = inject(BorradorReserva);
   private readonly destruccion = inject(DestroyRef);
   private readonly raiz: HTMLElement = inject(ElementRef).nativeElement;
-  protected readonly usuario = inject(UsuarioActual).usuario;
-  protected readonly horasInicio = HORAS_INICIO;
-  protected readonly horasFin = HORAS_FIN;
-  readonly enviando = signal(false);
+  private readonly usuario = inject(UsuarioActual).usuario;
+  private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
+  private readonly intentoEnviar = signal(false);
+
+  protected readonly enviando = signal(false);
   protected readonly error = signal<ErrorApi | null>(null);
-  protected readonly reservaCreada = signal<Reserva | null>(null);
+  protected readonly horasFin = HORAS_FIN;
+  protected readonly horasInicio = computed(() =>
+    HORAS_INICIO.map((hora) => {
+      const estado = this.franjas().find((f) => f.horaInicio === hora)?.estado ?? 'Libre';
+      return {
+        hora,
+        libre: estado === 'Libre',
+        texto: estado === 'Libre' ? hora : `${hora} (${estado.toLowerCase()})`,
+      };
+    }),
+  );
+  protected readonly errorOrganizador = computed(() =>
+    this.intentoEnviar() && !this.usuario() ? 'Elige quién organiza la reserva.' : null,
+  );
 
   protected readonly formulario = inject(FormBuilder).nonNullable.group(
     {
@@ -54,44 +78,30 @@ export class FormularioReserva {
   );
 
   constructor() {
-    // Una reserva ya enviada no es un borrador: conserva el organizador con el que se envió.
-    this.formulario.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
-      const { horaInicio, horaFin, titulo } = this.formulario.getRawValue();
-      this.borrador.pendiente.set(!this.enviando() && !!(horaInicio || horaFin || titulo.trim()));
-    });
-    this.destruccion.onDestroy(() => this.borrador.pendiente.set(false));
-
-    // Las horas elegidas dejan de tener sentido al cambiar de sala o de fecha; el título se conserva.
-    effect(() => {
-      this.sala();
-      this.fecha();
-      untracked(() => {
-        this.formulario.controls.horaInicio.reset();
-        this.formulario.controls.horaFin.reset();
-      });
-    });
-    // Los avisos se refieren a un intento concreto: caducan si cambia la sala, la fecha o el usuario.
-    effect(() => {
-      this.sala();
-      this.fecha();
-      this.usuario();
-      untracked(() => this.limpiarAvisos());
-    });
+    afterNextRender(() => this.dialogo().nativeElement.showModal());
   }
 
-  usarFranja(franja: Franja): void {
-    const { horaInicio, horaFin } = this.formulario.controls;
-    horaInicio.setValue(franja.horaInicio);
-    if (!horaFin.value || aMinutos(horaFin.value) <= aMinutos(franja.horaInicio)) {
-      horaFin.setValue(franja.horaFin);
-    }
+  ngOnInit(): void {
+    const franja = this.franjaInicial();
+    if (franja)
+      this.formulario.patchValue({ horaInicio: franja.horaInicio, horaFin: franja.horaFin });
+  }
+
+  protected cancelar(): void {
+    this.dialogo().nativeElement.close();
+  }
+
+  protected alCerrar(): void {
+    // El navegador puede forzar el cierre con Escape aunque se esté esperando la respuesta.
+    if (this.enviando()) this.dialogo().nativeElement.showModal();
+    else this.cerrada.emit();
   }
 
   protected enviar(): void {
-    this.formulario.markAllAsTouched();
-    const usuario = this.usuario();
-    if (!usuario || this.enviando()) return;
+    if (this.enviando()) return;
 
+    this.intentoEnviar.set(true);
+    this.formulario.markAllAsTouched();
     const campo = this.primerCampoConError();
     if (campo) {
       this.raiz.querySelector<HTMLElement>(`#${campo}`)?.focus();
@@ -99,9 +109,9 @@ export class FormularioReserva {
     }
 
     const { horaInicio, horaFin, titulo } = this.formulario.getRawValue();
+    this.error.set(null);
     this.enviando.set(true);
     this.formulario.disable();
-    this.limpiarAvisos();
     this.api
       .crearReserva({
         salaId: this.sala().id,
@@ -112,18 +122,24 @@ export class FormularioReserva {
       })
       .subscribe({
         next: (reserva) => {
-          if (!this.terminarEnvio(usuario)) return;
-          this.formulario.reset();
-          this.reservaCreada.set(reserva);
-          this.creada.emit();
+          if (!this.terminarEnvio()) return;
+          this.creada.emit(reserva);
+          this.dialogo().nativeElement.close();
         },
         error: (fallo) => {
-          if (!this.terminarEnvio(usuario)) return;
+          if (!this.terminarEnvio()) return;
           const error = interpretarError(fallo);
           this.error.set(error);
           if (error.codigo === 'RESERVA_SOLAPADA') this.solapada.emit();
         },
       });
+  }
+
+  protected duracion(): string | null {
+    const { horaInicio, horaFin } = this.formulario.getRawValue();
+    return horaInicio && horaFin && !this.errorFin()
+      ? describirDuracion(horaInicio, horaFin)
+      : null;
   }
 
   protected errorInicio(): string | null {
@@ -151,23 +167,17 @@ export class FormularioReserva {
   }
 
   private primerCampoConError(): string | null {
+    if (this.errorOrganizador()) return 'organizador';
     if (this.errorInicio()) return 'horaInicio';
     if (this.errorFin()) return 'horaFin';
     return this.errorTitulo() ? 'titulo' : null;
   }
 
-  /** Indica si la respuesta aún corresponde a la pantalla: el usuario pudo cambiar o salir de ella. */
-  private terminarEnvio(usuario: Usuario): boolean {
+  /** Devuelve falso si ya se salió de la pantalla y no hay nada que actualizar. */
+  private terminarEnvio(): boolean {
     if (this.destruccion.destroyed) return false;
     this.enviando.set(false);
     this.formulario.enable();
-    if (this.usuario()?.id === usuario.id) return true;
-    this.creada.emit();
-    return false;
-  }
-
-  private limpiarAvisos(): void {
-    this.error.set(null);
-    this.reservaCreada.set(null);
+    return true;
   }
 }
